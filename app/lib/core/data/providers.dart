@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
@@ -62,6 +63,8 @@ class OnlineNotifier extends Notifier<bool> {
   }
 
   Future<bool> _reachable() async {
+    // Browsers have no raw socket client; the page itself already needs the network to be open.
+    if (kIsWeb) return true;
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
     try {
       final req = await client.getUrl(Uri.parse('${Env.supabaseUrl}/auth/v1/health'));

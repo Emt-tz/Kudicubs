@@ -7,7 +7,15 @@ import '../theme/theme.dart';
 
 /// Endless "alive" motion (bobbing mascot, pulsing buttons) is skipped under `flutter test`
 /// (it would keep `pumpAndSettle` waiting forever) and for people who asked the phone to reduce motion.
-final bool _inTest = Platform.environment.containsKey('FLUTTER_TEST');
+final bool _inTest = _detectTest();
+
+bool _detectTest() {
+  try {
+    return Platform.environment.containsKey('FLUTTER_TEST');
+  } catch (_) {
+    return false; // web has no process environment
+  }
+}
 
 bool ambientMotion(BuildContext context) => !_inTest && !MediaQuery.disableAnimationsOf(context);
 
