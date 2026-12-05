@@ -3,8 +3,15 @@ default_platform(:ios)
 # The app is Flutter, so Flutter builds the binaries and fastlane signs, numbers and uploads them.
 # Build numbers always come from the store, never from a local counter.
 
+# Flutter must run outside fastlane's bundler environment, or it cannot find CocoaPods.
+def kc_flutter(args)
+  Bundler.with_unbundled_env do
+    sh({ "LANG" => "en_US.UTF-8", "LC_ALL" => "en_US.UTF-8" }, "cd .. && flutter #{args}")
+  end
+end
+
 def kc_pub_get
-  sh("cd .. && flutter pub get")
+  kc_flutter("pub get")
 end
 
 def kc_dart_defines
@@ -32,7 +39,7 @@ platform :ios do
     key = asc_key
     build = latest_testflight_build_number(api_key: key, app_identifier: ENV["BUNDLE_ID"]) + 1
     kc_pub_get
-    sh("cd .. && flutter build ios --release --no-codesign --build-number=#{build} #{kc_dart_defines}")
+    kc_flutter("build ios --release --no-codesign --build-number=#{build} #{kc_dart_defines}")
     build_app(
       workspace: "ios/Runner.xcworkspace",
       scheme: ENV["SCHEME"],
@@ -60,7 +67,7 @@ platform :android do
     codes = google_play_track_version_codes(track: "internal", json_key: File.expand_path(ENV["PLAY_JSON_KEY"]))
     build = (codes.max || 0) + 1
     kc_pub_get
-    sh("cd .. && flutter build appbundle --release --build-number=#{build} #{kc_dart_defines}")
+    kc_flutter("build appbundle --release --build-number=#{build} #{kc_dart_defines}")
     upload_to_play_store(
       track: "internal",
       json_key: File.expand_path(ENV["PLAY_JSON_KEY"]),
