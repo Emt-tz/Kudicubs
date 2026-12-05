@@ -1,0 +1,91 @@
+default_platform(:ios)
+
+# The app is Flutter, so Flutter builds the binaries and fastlane signs, numbers and uploads them.
+# Build numbers always come from the store, never from a local counter.
+
+def kc_pub_get
+  sh("cd .. && flutter pub get")
+end
+
+def kc_dart_defines
+  defs = []
+  defs << "--dart-define=SUPABASE_URL=#{ENV['SUPABASE_URL']}" unless ENV["SUPABASE_URL"].to_s.empty?
+  defs << "--dart-define=SUPABASE_ANON_KEY=#{ENV['SUPABASE_ANON_KEY']}" unless ENV["SUPABASE_ANON_KEY"].to_s.empty?
+  defs.join(" ")
+end
+
+def asc_key
+  app_store_connect_api_key(
+    key_id: ENV["ASC_KEY_ID"],
+    issuer_id: ENV["ASC_ISSUER_ID"],
+    key_filepath: File.expand_path(ENV["ASC_KEY_PATH"]),
+    duration: 1200,
+    in_house: false
+  )
+end
+
+platform :ios do
+  before_all { setup_ci if is_ci }
+
+  desc "Build and upload to TestFlight"
+  lane :beta do
+    key = asc_key
+    build = latest_testflight_build_number(api_key: key, app_identifier: ENV["BUNDLE_ID"]) + 1
+    kc_pub_get
+    sh("cd .. && flutter build ios --release --no-codesign --build-number=#{build} #{kc_dart_defines}")
+    build_app(
+      workspace: "ios/Runner.xcworkspace",
+      scheme: ENV["SCHEME"],
+      export_method: "app-store",
+      output_directory: "build/ipa",
+      # Cloud-managed signing: Xcode creates and fetches the certificate and profile with the App Store key.
+      xcargs: "-allowProvisioningUpdates -authenticationKeyPath #{File.expand_path(ENV['ASC_KEY_PATH'])} " \
+              "-authenticationKeyID #{ENV['ASC_KEY_ID']} -authenticationKeyIssuerID #{ENV['ASC_ISSUER_ID']} " \
+              "DEVELOPMENT_TEAM=#{ENV['TEAM_ID']}",
+      export_options: { method: "app-store", teamID: ENV["TEAM_ID"], signingStyle: "automatic" }
+    )
+    upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
+  end
+
+  desc "Submit to App Store review"
+  lane :release do
+    beta
+    deliver(api_key: asc_key, submit_for_review: true, force: true, precheck_include_in_app_purchases: false)
+  end
+end
+
+platform :android do
+  desc "Build and upload to the Play internal testing track"
+  lane :beta do
+    codes = google_play_track_version_codes(track: "internal", json_key: File.expand_path(ENV["PLAY_JSON_KEY"]))
+    build = (codes.max || 0) + 1
+    kc_pub_get
+    sh("cd .. && flutter build appbundle --release --build-number=#{build} #{kc_dart_defines}")
+    upload_to_play_store(
+      track: "internal",
+      json_key: File.expand_path(ENV["PLAY_JSON_KEY"]),
+      aab: "../build/app/outputs/bundle/release/app-release.aab",
+      skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true
+    )
+  end
+
+  desc "Promote the internal build to production"
+  lane :release do
+    upload_to_play_store(
+      track: "internal", track_promote_to: "production",
+      json_key: File.expand_path(ENV["PLAY_JSON_KEY"]),
+      skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true
+    )
+  end
+end
+
+desc "Bump version, commit, tag"
+lane :bump do |o|
+  v = o[:version] or UI.user_error!("Pass version: fastlane bump version:1.2.0")
+  pubspec = File.expand_path("../pubspec.yaml", __dir__)
+  text = File.read(pubspec).sub(/^version:\s*[\d.]+(\+\d+)?/) { |m| "version: #{v}#{m[/\+\d+/]}" }
+  File.write(pubspec, text)
+  sh("git add #{pubspec} && git commit -m 'chore(release): v#{v}'")
+  add_git_tag(tag: "v#{v}")
+  push_to_git_remote
+end

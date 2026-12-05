@@ -47,3 +47,18 @@ tools/design/test-results/
 # Exports
 export/
 kudicubs-design-set-*.zip
+
+# fastlane (secrets stay out of the repo)
+app/fastlane/.env.*
+!app/fastlane/.env.default
+app/fastlane/report.xml
+app/fastlane/README.md
+app/fastlane/test_output
+app/android/key.properties
+*.p8
+*.p12
+*.mobileprovision
+*.keystore
+*.jks
+app/vendor/bundle/
+app/.bundle/
