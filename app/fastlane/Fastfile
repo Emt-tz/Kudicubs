@@ -40,16 +40,23 @@ platform :ios do
     build = latest_testflight_build_number(api_key: key, app_identifier: ENV["BUNDLE_ID"]) + 1
     kc_pub_get
     kc_flutter("build ios --release --no-codesign --build-number=#{build} #{kc_dart_defines}")
+    # Distribution certificate + App Store profile, created through the API key (kept in this Mac's keychain).
+    cert(api_key: key, team_id: ENV["TEAM_ID"])
+    sigh(api_key: key, app_identifier: ENV["BUNDLE_ID"], team_id: ENV["TEAM_ID"], force: true)
+    profile_name = lane_context[SharedValues::SIGH_NAME]
     build_app(
       workspace: "ios/Runner.xcworkspace",
       scheme: ENV["SCHEME"],
       export_method: "app-store",
       output_directory: "build/ipa",
-      # Cloud-managed signing: Xcode creates and fetches the certificate and profile with the App Store key.
       xcargs: "-allowProvisioningUpdates -authenticationKeyPath #{File.expand_path(ENV['ASC_KEY_PATH'])} " \
               "-authenticationKeyID #{ENV['ASC_KEY_ID']} -authenticationKeyIssuerID #{ENV['ASC_ISSUER_ID']} " \
               "DEVELOPMENT_TEAM=#{ENV['TEAM_ID']}",
-      export_options: { method: "app-store", teamID: ENV["TEAM_ID"], signingStyle: "automatic" }
+      export_options: {
+        method: "app-store", teamID: ENV["TEAM_ID"], signingStyle: "manual",
+        signingCertificate: "iOS Distribution",
+        provisioningProfiles: { ENV["BUNDLE_ID"] => profile_name }
+      }
     )
     upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
   end
