@@ -61,6 +61,28 @@ platform :ios do
     upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
   end
 
+  desc "Add a TestFlight tester to the external Testers group and send the latest build to Apple beta review"
+  lane :testers do |o|
+    email = o[:email] or UI.user_error!("Pass email:name@example.com")
+    key = asc_key
+    app = Spaceship::ConnectAPI::App.find(ENV["BUNDLE_ID"])
+    group = app.get_beta_groups.find { |g| g.name == "Testers" } ||
+            app.create_beta_group(group_name: "Testers", public_link_enabled: false, public_link_limit: nil)
+    begin
+      Spaceship::ConnectAPI.post_beta_tester_assignment(beta_group_ids: [group.id], attributes: { email: email, firstName: o[:first] || "Tester", lastName: o[:last] || "KudiCubs" })
+    rescue => e
+      UI.important("Tester add: #{e.message[0,160]}")
+    end
+    upload_to_testflight(api_key: key, app_identifier: ENV["BUNDLE_ID"], distribute_only: true, app_platform: "ios",
+                         distribute_external: true, groups: ["Testers"], notify_external_testers: true,
+                         changelog: "First KudiCubs test build.", reject_build_waiting_for_review: false,
+                         localized_app_info: { "en-US" => { feedback_email: ENV["TESTFLIGHT_FEEDBACK_EMAIL"], description: "KudiCubs is a learning app for kids. This is an early test build." } },
+                         localized_build_info: { "en-US" => { whats_new: "First KudiCubs test build." } },
+                         demo_account_required: false,
+                         beta_app_review_info: { contact_email: ENV["TESTFLIGHT_FEEDBACK_EMAIL"], contact_first_name: "Emmanuel",
+                                                 contact_last_name: "Mtera", contact_phone: ENV["TESTFLIGHT_CONTACT_PHONE"] })
+  end
+
   desc "Submit to App Store review"
   lane :release do
     beta
