@@ -1,29 +1,29 @@
 import 'package:flutter/material.dart';
 
-/// Brand colours, from docs/design/tokens.json. Text on yellow/orange is always [brown].
+/// Brand colours from Jefferson's colour guide (Cub Gold, Deep Plum, Warm Sand, Coral Flame). Text on yellow/orange is always [brown].
 abstract final class Kc {
   // Brand
-  static const yellow = Color(0xFFFBCE16); // Sunshine Yellow: main buttons
-  static const brown = Color(0xFF3E2312); // Mane Brown: headings, borders
-  static const cream = Color(0xFFFEF5E0); // Warm Cream: backgrounds
-  static const orange = Color(0xFFF68C1F); // Adventure Orange: secondary buttons
-  static const gold = Color(0xFFFBAA19); // Golden Orange: coins
-  static const softGold = Color(0xFFFBE57E); // Kudi bubble, selected card
-  static const peach = Color(0xFFFCE6C6); // Peach Cream: panels
+  static const yellow = Color(0xFFF9B249); // Sunshine Yellow: main buttons
+  static const brown = Color(0xFF4B2831); // Mane Brown: headings, borders
+  static const cream = Color(0xFFFBF8F4); // Warm Cream: backgrounds
+  static const orange = Color(0xFFF15A29); // Adventure Orange: secondary buttons
+  static const gold = Color(0xFFF9B249); // Golden Orange: coins
+  static const softGold = Color(0xFFFDE4B0); // Kudi bubble, selected card
+  static const peach = Color(0xFFFBE9D0); // Peach Cream: panels
   static const white = Color(0xFFFFFFFF);
 
   // Derived
-  static const yellowPressed = Color(0xFFE4B916);
-  static const orangePressed = Color(0xFFDA7C1D);
-  static const goldPressed = Color(0xFFE49A18);
-  static const brown80 = Color(0xFF644D3B); // secondary text
-  static const brown60 = Color(0xFF8B7764); // locked / disabled (large only)
-  static const creamShade = Color(0xFFF2E8D4); // trays
-  static const peachShade = Color(0xFFEDD6B8);
+  static const yellowPressed = Color(0xFFE0992F);
+  static const orangePressed = Color(0xFFD94E1E);
+  static const goldPressed = Color(0xFFE0992F);
+  static const brown80 = Color(0xFF6E535A); // secondary text
+  static const brown60 = Color(0xFF937E83); // locked / disabled (large only)
+  static const creamShade = Color(0xFFEFE6DC); // trays
+  static const peachShade = Color(0xFFECD5BD);
 
   // Feedback. The brand has no error colour: errors use brown on a peach
   // banner; [error] is only for small icons/text on cream or white.
-  static const success = Color(0xFF16793A);
+  static const success = Color(0xFF007A1E);
   static const error = Color(0xFFB42318);
 
   // Spacing (px == dp) and radii

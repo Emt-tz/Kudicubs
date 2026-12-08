@@ -119,6 +119,17 @@ class HomeScreen extends ConsumerWidget {
                     Row(children: [
                       Expanded(child: Text(child == null ? 'Hi!' : 'Hi, ${child.nickname}!', style: KcText.displayL)),
                       CoinChip(amount: balances.coins),
+                      const SizedBox(width: Kc.s2),
+                      Semantics(
+                        button: true,
+                        label: 'Menu: change age group or log out',
+                        child: IconButton(
+                          key: const Key('home-menu'),
+                          constraints: const BoxConstraints(minWidth: Kc.touchMin, minHeight: Kc.touchMin),
+                          icon: const Icon(Icons.menu_rounded, color: Kc.brown, size: 30),
+                          onPressed: () => _showMenu(context),
+                        ),
+                      ),
                     ]),
                     const SizedBox(height: Kc.s2),
                     Text('Level ${info.level} · ${info.title}', style: KcText.label),
@@ -245,4 +256,42 @@ class _DailyCard extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Menu on Home: switch age group or log out. Both live in the grown-up area, so the
+/// PIN gate opens first and keeps children from changing the account by accident.
+void _showMenu(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Kc.cream,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Kc.rLg))),
+    builder: (sheet) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(Kc.s5),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Menu', style: KcText.title),
+          const SizedBox(height: Kc.s2),
+          Text('A grown-up PIN opens these.', style: KcText.caption),
+          const SizedBox(height: Kc.s4),
+          PrimaryButton(
+            label: 'Change age group',
+            onPressed: () {
+              Navigator.of(sheet).pop();
+              context.push('/parent');
+            },
+          ),
+          const SizedBox(height: Kc.s3),
+          SecondaryButton(
+            label: 'Log out',
+            onPressed: () {
+              Navigator.of(sheet).pop();
+              context.push('/parent');
+            },
+          ),
+          const SizedBox(height: Kc.s2),
+          TextButton(onPressed: () => Navigator.of(sheet).pop(), child: const Text('Close')),
+        ]),
+      ),
+    ),
+  );
 }

@@ -154,9 +154,9 @@ class KudiMeshPainter extends CustomPainter {
 
     // Blink: a fur-coloured lid comes down over each real eye, ending in a closed-eye line.
     if (motion.blink > .02) {
-      final fur = Paint()..color = const Color(0xFFF9D708);
+      final fur = Paint()..color = const Color(0xFFF9B249);
       final line = Paint()
-        ..color = const Color(0xFF3D2314)
+        ..color = const Color(0xFF4B2831)
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
         ..strokeWidth = w * .013;
