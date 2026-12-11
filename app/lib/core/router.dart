@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../screens/missions_story/story_player.dart';
 import '../screens/parent/parent_pin_entry.dart';
 import '../screens/registry.dart';
 import 'data/providers.dart';
@@ -158,6 +159,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           final id = missionIntros[state.pathParameters['band']] ?? missionIntros['4-6']!;
           return _page(state, _screen(id, ScreenState.normal, context));
         },
+      ),
+      GoRoute(
+        path: '/play/:missionId',
+        pageBuilder: (context, state) => _page(state, StoryPlayer(missionId: state.pathParameters['missionId']!)),
       ),
       GoRoute(
         path: '/system/:kind',

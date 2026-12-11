@@ -7,6 +7,7 @@ import '../../core/data/providers.dart';
 import '../../core/screen_state.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/widgets.dart';
+import '../missions_story/story_content.dart';
 import 'home_logic.dart';
 
 /// The real Home screen. [screenKey] is the canvas id key; [forced] / [forceHint] let the
@@ -97,7 +98,9 @@ class HomeScreen extends ConsumerWidget {
     final badgeCount = child == null ? 0 : (ref.watch(badgesProvider(child.id)).value ?? const []).where((b) => b.earned).length;
     final symbol = (child?.region ?? Region.gh).symbol;
 
-    void play() => context.push('/mission/${missionRouteFor(child?.ageBand ?? AgeBand.b4_6)}');
+    void play() => context.push(next == null
+        ? '/mission/${missionRouteFor(child?.ageBand ?? AgeBand.b4_6)}'
+        : routeForMission(next.id, next.ageBand));
 
     return IdleHintDetector(
       builder: (context, hintOn, content) {

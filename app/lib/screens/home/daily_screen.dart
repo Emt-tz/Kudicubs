@@ -7,6 +7,7 @@ import '../../core/data/providers.dart';
 import '../../core/screen_state.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/widgets.dart';
+import '../missions_story/story_content.dart';
 import 'home_logic.dart';
 import '../../core/widgets/motion.dart';
 
@@ -91,7 +92,15 @@ class DailyScreen extends ConsumerWidget {
       scrollable: true,
       bottom: Padding(
         padding: const EdgeInsets.only(bottom: Kc.s5),
-        child: PrimaryButton(label: 'Play the next one', onPressed: () => context.push('/mission/${missionRouteFor(child.ageBand)}')),
+        child: PrimaryButton(
+          label: 'Play the next one',
+          onPressed: () {
+            // A mission not yet finished today; when all are, the first one again.
+            final fresh = [for (final m in missions) if (!doneIds.contains(m.id)) m];
+            final pick = fresh.isNotEmpty ? fresh.first : (missions.isNotEmpty ? missions.first : null);
+            context.push(pick == null ? '/mission/${missionRouteFor(child.ageBand)}' : routeForMission(pick.id, pick.ageBand));
+          },
+        ),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('${doneIds.length} of $dailyGoal missions done!', style: KcText.displayL),
