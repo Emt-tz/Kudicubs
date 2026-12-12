@@ -53,7 +53,14 @@ class RecordingParent extends FakeParent {
 }
 
 class Harness {
-  Harness._(this.container, this.auth, this.parent, this.kids, this.sent, this.overrides);
+  Harness._(
+    this.container,
+    this.auth,
+    this.parent,
+    this.kids,
+    this.sent,
+    this.overrides,
+  );
   final ProviderContainer container;
   final ScriptedAuth auth;
   final RecordingParent parent;
@@ -76,7 +83,9 @@ class Harness {
       authRepositoryProvider.overrideWithValue(auth),
       parentRepositoryProvider.overrideWithValue(parent),
       childrenRepositoryProvider.overrideWithValue(kids),
-      codeSenderProvider.overrideWithValue((email, {required createUser}) async => sent.add('$email:$createUser')),
+      codeSenderProvider.overrideWithValue(
+        (email, {required createUser}) async => sent.add('$email:$createUser'),
+      ),
       onlineProvider.overrideWith(() => _Online()),
     ];
     final c = ProviderContainer(overrides: overrides);
@@ -109,8 +118,14 @@ void main() {
       expect(validatePin('7391'), isNull);
     });
     test('maps the RPC exceptions', () {
-      expect(pinIssueFromError(const sb.PostgrestException(message: 'pin_weak')), PinIssue.weak);
-      expect(pinIssueFromError(const sb.PostgrestException(message: 'pin_format')), PinIssue.format);
+      expect(
+        pinIssueFromError(const sb.PostgrestException(message: 'pin_weak')),
+        PinIssue.weak,
+      );
+      expect(
+        pinIssueFromError(const sb.PostgrestException(message: 'pin_format')),
+        PinIssue.format,
+      );
       expect(pinIssueFromError(Exception('other')), isNull);
     });
   });
@@ -119,7 +134,14 @@ void main() {
     test('email validation', () {
       expect(isValidEmail('parent@example.com'), isTrue);
       expect(isValidEmail(' parent@example.com '), isTrue);
-      for (final e in ['', 'parent', 'parent@', 'parent@example', '@example.com', 'a b@example.com']) {
+      for (final e in [
+        '',
+        'parent',
+        'parent@',
+        'parent@example',
+        '@example.com',
+        'a b@example.com',
+      ]) {
         expect(isValidEmail(e), isFalse, reason: e);
       }
     });
@@ -135,23 +157,68 @@ void main() {
   group('error mapping', () {
     final sent = DateTime(2026, 11, 21, 10);
     test('wrong code inside the 10 minutes', () {
-      const e = sb.AuthException('Token has expired or is invalid', statusCode: '403', code: 'otp_expired');
-      expect(mapAuthError(e, codeSentAt: sent, now: sent.add(const Duration(minutes: 2))), AuthFailure.wrongCode);
+      const e = sb.AuthException(
+        'Token has expired or is invalid',
+        statusCode: '403',
+        code: 'otp_expired',
+      );
+      expect(
+        mapAuthError(
+          e,
+          codeSentAt: sent,
+          now: sent.add(const Duration(minutes: 2)),
+        ),
+        AuthFailure.wrongCode,
+      );
     });
     test('expired code after 10 minutes', () {
-      const e = sb.AuthException('Token has expired or is invalid', statusCode: '403', code: 'otp_expired');
-      expect(mapAuthError(e, codeSentAt: sent, now: sent.add(const Duration(minutes: 11))), AuthFailure.expiredCode);
+      const e = sb.AuthException(
+        'Token has expired or is invalid',
+        statusCode: '403',
+        code: 'otp_expired',
+      );
+      expect(
+        mapAuthError(
+          e,
+          codeSentAt: sent,
+          now: sent.add(const Duration(minutes: 11)),
+        ),
+        AuthFailure.expiredCode,
+      );
     });
     test('too many attempts', () {
-      expect(mapAuthError(const sb.AuthException('rate', statusCode: '429', code: 'over_email_send_rate_limit')), AuthFailure.tooManyAttempts);
+      expect(
+        mapAuthError(
+          const sb.AuthException(
+            'rate',
+            statusCode: '429',
+            code: 'over_email_send_rate_limit',
+          ),
+        ),
+        AuthFailure.tooManyAttempts,
+      );
     });
     test('no account for sign-in', () {
-      expect(mapAuthError(const sb.AuthException('Signups not allowed for otp', code: 'otp_disabled')), AuthFailure.noAccount);
+      expect(
+        mapAuthError(
+          const sb.AuthException(
+            'Signups not allowed for otp',
+            code: 'otp_disabled',
+          ),
+        ),
+        AuthFailure.noAccount,
+      );
     });
     test('offline', () {
-      expect(mapAuthError(const SocketException('no route')), AuthFailure.offline);
+      expect(
+        mapAuthError(const SocketException('no route')),
+        AuthFailure.offline,
+      );
       expect(mapAuthError(TimeoutException('slow')), AuthFailure.offline);
-      expect(mapAuthError(sb.AuthRetryableFetchException(message: 'x')), AuthFailure.offline);
+      expect(
+        mapAuthError(sb.AuthRetryableFetchException(message: 'x')),
+        AuthFailure.offline,
+      );
     });
     test('unknown', () {
       expect(mapAuthError(StateError('boom')), AuthFailure.unknown);
@@ -159,33 +226,43 @@ void main() {
   });
 
   group('flow state transitions', () {
-    test('sign-up: verified code sets PIN, region, child, consent, then joined', () async {
-      final h = await Harness.create();
-      addTearDown(h.container.dispose);
-      await h.container.read(pendingChildProvider.notifier).setNickname('Ama');
-      await h.container.read(pendingChildProvider.notifier).setAvatar('cub-friend-2');
-      h.flow
-        ..setPin('2580')
-        ..setRegion(Region.ng)
-        ..setEmail('parent@example.com');
-      expect(await h.flow.sendCode(), isNull);
-      expect(h.sent, ['parent@example.com:true']);
+    test(
+      'sign-up: verified code sets PIN, region, child, consent, then joined',
+      () async {
+        final h = await Harness.create();
+        addTearDown(h.container.dispose);
+        await h.container
+            .read(pendingChildProvider.notifier)
+            .setNickname('Ama');
+        await h.container
+            .read(pendingChildProvider.notifier)
+            .setAvatar('cub-friend-2');
+        h.flow
+          ..setPin('2580')
+          ..setRegion(Region.ng)
+          ..setEmail('parent@example.com');
+        expect(await h.flow.sendCode(), isNull);
+        expect(h.sent, ['parent@example.com:true']);
 
-      expect(await h.flow.verify('123456'), AuthStep.joined);
-      expect(h.parent.calls, ['pin:2580', 'region:ng', 'consent']);
-      expect(h.kids.items.single.nickname, 'Ama');
-      expect(h.kids.items.single.region, Region.ng);
-      expect(h.container.read(onboardedProvider), isTrue);
-      expect(h.container.read(pendingChildProvider).nickname, isNull);
-      expect(h.state.pin, isNull);
-    });
+        expect(await h.flow.verify('123456'), AuthStep.joined);
+        expect(h.parent.calls, ['pin:2580', 'region:ng', 'consent']);
+        expect(h.kids.items.single.nickname, 'Ama');
+        expect(h.kids.items.single.region, Region.ng);
+        expect(h.container.read(onboardedProvider), isTrue);
+        expect(h.container.read(pendingChildProvider).nickname, isNull);
+        expect(h.state.pin, isNull);
+      },
+    );
 
     test('wrong code counts tries then asks for a new code', () async {
       final h = await Harness.create();
       addTearDown(h.container.dispose);
       h.flow.setEmail('a@b.co');
       await h.flow.sendCode();
-      const wrong = sb.AuthException('Token has expired or is invalid', code: 'otp_expired');
+      const wrong = sb.AuthException(
+        'Token has expired or is invalid',
+        code: 'otp_expired',
+      );
       h.auth.verifyErrors.addAll([wrong, wrong, wrong]);
       expect(await h.flow.verify('000001'), AuthStep.stay);
       expect(h.state.phase, CodePhase.wrong);
@@ -203,7 +280,12 @@ void main() {
       h.flow.setEmail('a@b.co');
       await h.flow.sendCode();
       h.flow.clock = () => DateTime.now().add(const Duration(minutes: 12));
-      h.auth.verifyErrors.add(const sb.AuthException('Token has expired or is invalid', code: 'otp_expired'));
+      h.auth.verifyErrors.add(
+        const sb.AuthException(
+          'Token has expired or is invalid',
+          code: 'otp_expired',
+        ),
+      );
       await h.flow.verify('111111');
       expect(h.state.phase, CodePhase.expired);
     });
@@ -231,16 +313,19 @@ void main() {
       expect(h.state.phase, CodePhase.idle);
     });
 
-    test('returning parent goes home; sign-in never creates an account', () async {
-      final h = await Harness.create();
-      addTearDown(h.container.dispose);
-      h.flow.begin(AuthPurpose.signin, email: 'parent@example.com');
-      await h.flow.sendCode();
-      expect(h.sent, ['parent@example.com:false']);
-      expect(await h.flow.verify('123456'), AuthStep.home);
-      expect(h.container.read(onboardedProvider), isTrue);
-      expect(h.parent.calls, isEmpty);
-    });
+    test(
+      'returning parent goes home; sign-in never creates an account',
+      () async {
+        final h = await Harness.create();
+        addTearDown(h.container.dispose);
+        h.flow.begin(AuthPurpose.signin, email: 'parent@example.com');
+        await h.flow.sendCode();
+        expect(h.sent, ['parent@example.com:false']);
+        expect(await h.flow.verify('123456'), AuthStep.home);
+        expect(h.container.read(onboardedProvider), isTrue);
+        expect(h.parent.calls, isEmpty);
+      },
+    );
 
     test('forgot PIN: code then new PIN, parent area unlocked', () async {
       final h = await Harness.create();
@@ -264,23 +349,41 @@ void main() {
       expect(r.issue, PinIssue.weak);
       expect(h.container.read(parentUnlockedProvider), isFalse);
     });
-
   });
 
   group('screens', () {
-    Future<(ProviderContainer, GoRouter)> pump(WidgetTester tester, Harness h, Widget screen) async {
+    Future<(ProviderContainer, GoRouter)> pump(
+      WidgetTester tester,
+      Harness h,
+      Widget screen,
+    ) async {
       tester.view.physicalSize = const Size(390, 1000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final router = GoRouter(routes: [
-        GoRoute(path: '/', builder: (_, _) => screen),
-        for (final p in ['/region', '/code', '/joined', '/home', '/parent', '/pin/create', '/screen/:id'])
-          GoRoute(path: p, builder: (_, s) => Text('at ${s.uri}')),
-      ]);
-      await tester.pumpWidget(UncontrolledProviderScope(
-        container: h.container,
-        child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
-      ));
+      final router = GoRouter(
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => screen),
+          for (final p in [
+            '/region',
+            '/code',
+            '/joined',
+            '/home',
+            '/parent',
+            '/pin/create',
+            '/screen/:id',
+          ])
+            GoRoute(path: p, builder: (_, s) => Text('at ${s.uri}')),
+        ],
+      );
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: h.container,
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
+          ),
+        ),
+      );
       await tester.pump();
       return (h.container, router);
     }
@@ -299,10 +402,16 @@ void main() {
       await tapDigits(tester, '1234');
       await tester.tap(find.text('Next'));
       await tester.pump();
-      expect(find.textContaining('Please choose a harder PIN', findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining('Please choose a harder PIN', findRichText: true),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Choose a new PIN'));
       await tester.pump();
-      expect(find.textContaining('Please choose a harder PIN', findRichText: true), findsNothing);
+      expect(
+        find.textContaining('Please choose a harder PIN', findRichText: true),
+        findsNothing,
+      );
       expect(find.text('Choose a 4-digit parent PIN'), findsOneWidget);
     });
 
@@ -317,7 +426,10 @@ void main() {
       await tapDigits(tester, '2589');
       await tester.tap(find.text('Next'));
       await tester.pump();
-      expect(find.textContaining('The two PINs do not match', findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining('The two PINs do not match', findRichText: true),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Try again'));
       await tester.pump();
       await tapDigits(tester, '2580');
@@ -327,48 +439,74 @@ void main() {
       expect(router.state.uri.path, '/region');
     });
 
-    testWidgets('email: invalid address shows the error and sends nothing', (tester) async {
+    testWidgets('email: invalid address shows the error and sends nothing', (
+      tester,
+    ) async {
       final h = await Harness.create();
       addTearDown(h.container.dispose);
       await pump(tester, h, const EmailScreen(mode: EmailMode.signup));
       await tester.enterText(find.byType(TextField), 'parent@example');
       await tester.tap(find.text('Send my code'));
       await tester.pump();
-      expect(find.textContaining('part is missing after the @'), findsOneWidget);
+      expect(
+        find.textContaining('part is missing after the @'),
+        findsOneWidget,
+      );
       expect(h.sent, isEmpty);
     });
 
-    testWidgets('email: valid address sends the code and opens the code screen', (tester) async {
-      final h = await Harness.create();
-      addTearDown(h.container.dispose);
-      final (_, router) = await pump(tester, h, const EmailScreen(mode: EmailMode.signup));
-      await tester.enterText(find.byType(TextField), 'parent@example.com');
-      await tester.tap(find.text('Send my code'));
-      await tester.pumpAndSettle();
-      expect(h.sent, ['parent@example.com:true']);
-      expect(router.state.uri.path, '/code');
-    });
+    testWidgets(
+      'email: valid address sends the code and opens the code screen',
+      (tester) async {
+        final h = await Harness.create();
+        addTearDown(h.container.dispose);
+        final (_, router) = await pump(
+          tester,
+          h,
+          const EmailScreen(mode: EmailMode.signup),
+        );
+        await tester.enterText(find.byType(TextField), 'parent@example.com');
+        await tester.tap(find.text('Send my code'));
+        await tester.pumpAndSettle();
+        expect(h.sent, ['parent@example.com:true']);
+        expect(router.state.uri.path, '/code');
+      },
+    );
 
-    testWidgets('code: wrong code shows tries left, right code goes to joined', (tester) async {
-      final h = await Harness.create();
-      addTearDown(h.container.dispose);
-      h.flow.setEmail('parent@example.com');
-      await h.flow.sendCode();
-      h.auth.verifyErrors.add(const sb.AuthException('Token has expired or is invalid', code: 'otp_expired'));
-      final (_, router) = await pump(tester, h, const CodeScreen());
-      await tapDigits(tester, '481902');
-      await tester.tap(find.text('Verify'));
-      await tester.pump();
-      await tester.pump();
-      expect(find.textContaining('That code is not right', findRichText: true), findsOneWidget);
-      expect(find.textContaining('2 tries left', findRichText: true), findsOneWidget);
-      await tester.tap(find.text('Try again'));
-      await tester.pump();
-      await tapDigits(tester, '123456');
-      await tester.tap(find.text('Verify'));
-      await tester.pumpAndSettle();
-      expect(router.state.uri.path, '/joined');
-    });
+    testWidgets(
+      'code: wrong code shows tries left, right code goes to joined',
+      (tester) async {
+        final h = await Harness.create();
+        addTearDown(h.container.dispose);
+        h.flow.setEmail('parent@example.com');
+        await h.flow.sendCode();
+        h.auth.verifyErrors.add(
+          const sb.AuthException(
+            'Token has expired or is invalid',
+            code: 'otp_expired',
+          ),
+        );
+        final (_, router) = await pump(tester, h, const CodeScreen());
+        await tapDigits(tester, '481902');
+        await tester.tap(find.text('Verify'));
+        await tester.pump();
+        await tester.pump();
+        expect(
+          find.textContaining('That code is not right', findRichText: true),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('2 tries left', findRichText: true),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Try again'));
+        await tester.pump();
+        await tapDigits(tester, '123456');
+        await tester.tap(find.text('Verify'));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/joined');
+      },
+    );
 
     testWidgets('code: resend waits for the cooldown', (tester) async {
       final h = await Harness.create();
@@ -393,7 +531,10 @@ void main() {
         ('au-08-code-wrong', const CodeScreen(forced: CodePhase.wrong)),
         ('au-09-code-expired', const CodeScreen(forced: CodePhase.expired)),
         ('au-10-code-sending', const CodeScreen(forced: CodePhase.verifying)),
-        ('au-15-signin-error', const EmailScreen(mode: EmailMode.signin, forced: EmailView.notFound)),
+        (
+          'au-15-signin-error',
+          const EmailScreen(mode: EmailMode.signin, forced: EmailView.notFound),
+        ),
       ]) {
         await pump(tester, h, w);
         expect(find.byKey(Key('screen-$id')), findsOneWidget, reason: id);
@@ -401,5 +542,8 @@ void main() {
     });
   });
 
-  test('ScreenState import stays used', () => expect(ScreenState.values.length, 5));
+  test(
+    'ScreenState import stays used',
+    () => expect(ScreenState.values.length, 5),
+  );
 }

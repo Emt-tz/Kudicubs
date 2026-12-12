@@ -8,5 +8,9 @@ import 'clothing_flow.dart';
 /// The screen lives in the mission's state machine (clothing_flow.dart); opened
 /// directly (gallery, `?state=`) it starts at this stage with a sample play.
 Widget build_ms_15_10_12_intro(BuildContext context, ScreenState state) {
-  return ClothingBrandFlow(key: const ValueKey('flow-ms-15-10-12-intro'), start: ClothingStage.intro, state: state);
+  return ClothingBrandFlow(
+    key: const ValueKey('flow-ms-15-10-12-intro'),
+    start: ClothingStage.intro,
+    state: state,
+  );
 }

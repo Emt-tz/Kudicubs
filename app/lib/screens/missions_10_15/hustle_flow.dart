@@ -9,6 +9,7 @@ import '../../core/theme/theme.dart';
 import '../../core/widgets/widgets.dart';
 import '../home/reward_coordinator.dart';
 import 'content.dart';
+import '../missions_story/why_sheet.dart';
 import 'flow_kit.dart';
 
 /// The 13-15 mission "Side Hustle: your first sale" as one state machine:
@@ -27,10 +28,15 @@ enum HustleStage {
 /// State of one play of the Side Hustle mission. A loss or a thin profit
 /// records `retry`, costs nothing, and Try again keeps the plan and the list of tries.
 class HustleFlowController extends ChangeNotifier {
-  HustleFlowController({this.sink, this.stage = HustleStage.intro, HustlePlan plan = const HustlePlan(), List<HustleTry>? tries})
-      : _plan = plan.normalized(),
-        _tries = [...?tries] {
-    if (stage == HustleStage.result || stage == HustleStage.summary) _result = SideHustle.run(_plan);
+  HustleFlowController({
+    this.sink,
+    this.stage = HustleStage.intro,
+    HustlePlan plan = const HustlePlan(),
+    List<HustleTry>? tries,
+  }) : _plan = plan.normalized(),
+       _tries = [...?tries] {
+    if (stage == HustleStage.result || stage == HustleStage.summary)
+      _result = SideHustle.run(_plan);
   }
 
   /// A ready-made state for the gallery; [poor] shows the try-again screen
@@ -39,7 +45,12 @@ class HustleFlowController extends ChangeNotifier {
     const poorPlan = HustlePlan(price: 22);
     final poorRun = SideHustle.run(poorPlan);
     final goodRun = SideHustle.run(const HustlePlan());
-    HustleTry t(HustleResult r) => HustleTry(price: r.price, items: r.items, sold: r.sold, profit: r.profit);
+    HustleTry t(HustleResult r) => HustleTry(
+      price: r.price,
+      items: r.items,
+      sold: r.sold,
+      profit: r.profit,
+    );
     return HustleFlowController(
       stage: stage,
       plan: poor ? poorPlan : const HustlePlan(),
@@ -106,7 +117,9 @@ class HustleFlowController extends ChangeNotifier {
   Future<void> run() async {
     final r = SideHustle.run(_plan);
     _result = r;
-    _tries.add(HustleTry(price: r.price, items: r.items, sold: r.sold, profit: r.profit));
+    _tries.add(
+      HustleTry(price: r.price, items: r.items, sold: r.sold, profit: r.profit),
+    );
     stage = HustleStage.result;
     notifyListeners();
     await _record(outcomeFor(band, succeeded: r.success));
@@ -162,7 +175,12 @@ class HustleFlowController extends ChangeNotifier {
 
 /// Entry widget for every 13-15 screen (see [ClothingBrandFlow]).
 class SideHustleFlow extends ConsumerStatefulWidget {
-  const SideHustleFlow({super.key, required this.start, required this.state, this.poor = false});
+  const SideHustleFlow({
+    super.key,
+    required this.start,
+    required this.state,
+    this.poor = false,
+  });
 
   final HustleStage start;
   final ScreenState state;
@@ -194,7 +212,9 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
   Future<void> _record(AttemptOutcome outcome, DateTime startedAt) async {
     final childId = _childId;
     if (childId == null) return;
-    await ref.read(attemptsRepositoryProvider).record(
+    await ref
+        .read(attemptsRepositoryProvider)
+        .record(
           childId: childId,
           missionId: SideHustle.missionId,
           outcome: outcome,
@@ -226,7 +246,9 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
 
   String _canvasId() {
     if (_ctrl.stage == HustleStage.result) {
-      return (_ctrl.result?.success ?? true) ? 'ms-25-13-15-result-profit' : 'app-13-retry';
+      return (_ctrl.result?.success ?? true)
+          ? 'ms-25-13-15-result-profit'
+          : 'app-13-retry';
     }
     return _ctrl.stage.canvasId;
   }
@@ -250,7 +272,10 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
               value: child,
               onRetry: () => ref.invalidate(childrenProvider),
               isEmpty: (c) => c == null,
-              empty: const EmptyView(title: 'Add a child first', message: 'Missions need a child profile to play.'),
+              empty: const EmptyView(
+                title: 'Add a child first',
+                message: 'Missions need a child profile to play.',
+              ),
               data: (c) {
                 _childId = c!.id;
                 return _stage(c);
@@ -269,7 +294,8 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
       HustleStage.intro => _intro(region, h),
       HustleStage.plan => _plan(region, h),
       HustleStage.market => _market(region, h),
-      HustleStage.result => (_ctrl.result!.success ? _profit(region, h) : _retry(region, h)),
+      HustleStage.result =>
+        (_ctrl.result!.success ? _profit(region, h) : _retry(region, h)),
       HustleStage.summary => _summary(child, h),
     };
   }
@@ -280,40 +306,76 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
 
   Widget _intro(Region region, double h) {
     Widget step(String n, String text) => Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: Kc.softGold, borderRadius: BorderRadius.circular(12), border: Border.all(color: Kc.brown, width: Kc.border)),
-              child: Text(n, style: KcText.headline.copyWith(fontSize: 18)),
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Kc.softGold,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Kc.brown, width: Kc.border),
+          ),
+          child: Text(n, style: KcText.headline.copyWith(fontSize: 18)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            text,
+            style: KcText.label.copyWith(
+              fontWeight: FontWeight.w800,
+              fontSize: 17,
             ),
-            const SizedBox(width: 12),
-            Expanded(child: Text(text, style: KcText.label.copyWith(fontWeight: FontWeight.w800, fontSize: 17))),
-          ],
-        );
+          ),
+        ),
+      ],
+    );
     Widget fact(String l, String v) => Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(child: Text(l, style: KcText.label.copyWith(fontWeight: FontWeight.w700, color: Kc.brown80))),
-            Text(v, style: KcText.label.copyWith(fontWeight: FontWeight.w800)),
-          ],
-        );
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: Text(
+            l,
+            style: KcText.label.copyWith(
+              fontWeight: FontWeight.w700,
+              color: Kc.brown80,
+            ),
+          ),
+        ),
+        Text(v, style: KcText.label.copyWith(fontWeight: FontWeight.w800)),
+      ],
+    );
     return StagePage(
       gap: 14,
-      bottom: PrimaryButton(label: 'Start my hustle', height: h, onPressed: _ctrl.start),
+      bottom: PrimaryButton(
+        label: 'Start my hustle',
+        height: h,
+        onPressed: _ctrl.start,
+      ),
       children: [
-        FlowHeader(eyebrow: 'Side Hustle · Mission 1', onBack: () => leaveMission(context)),
+        FlowHeader(
+          eyebrow: 'Side Hustle · Mission 1',
+          onBack: () => leaveMission(context),
+        ),
         Row(
           children: [
             const KudiImage(KudiPose.fist, width: 130),
             const SizedBox(width: 12),
-            Expanded(child: Text('Your first sale', style: KcText.displayL.copyWith(fontSize: 34, height: 1.05))),
+            Expanded(
+              child: Text(
+                'Your first sale',
+                style: KcText.displayL.copyWith(fontSize: 34, height: 1.05),
+              ),
+            ),
           ],
         ),
         Text(
           'Make something, set a price, and see what the market does. You will learn how cost, price and profit fit together.',
-          style: KcText.label.copyWith(fontWeight: FontWeight.w700, fontSize: 18, height: 1.4),
+          style: KcText.label.copyWith(
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            height: 1.4,
+          ),
         ),
         Panel(
           radius: 20,
@@ -330,10 +392,19 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
               const SizedBox(height: 12),
               fact('Starting budget', _m(region, SideHustle.budget)),
               const SizedBox(height: 12),
-              fact('Reward', '${SideHustle.coinsReward} coins · ${SideHustle.xpReward} XP'),
+              fact(
+                'Reward',
+                '${SideHustle.coinsReward} coins · ${SideHustle.xpReward} XP',
+              ),
               const SizedBox(height: 12),
-              Text('You can try again as many times as you like. Coins here are pretend.',
-                  style: KcText.label.copyWith(fontWeight: FontWeight.w700, fontSize: 15, color: Kc.brown80)),
+              Text(
+                'You can try again as many times as you like. Coins here are pretend.',
+                style: KcText.label.copyWith(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  color: Kc.brown80,
+                ),
+              ),
             ],
           ),
         ),
@@ -350,31 +421,67 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
     final profit = ifAll - cost;
     final scale = 112 / [cost, ifAll, 1].reduce((a, b) => a > b ? a : b);
     double bar(int v) => (v <= 0 ? 4.0 : v * scale).clamp(4, 112).toDouble();
-    Widget col(String label, double height, Color color, {bool outline = false}) => Expanded(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Container(
-                width: double.infinity,
-                height: height,
-                decoration: BoxDecoration(
-                  color: color,
-                  border: outline ? Border.all(color: Kc.brown, width: Kc.border) : null,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-                ),
+    Widget col(
+      String label,
+      double height,
+      Color color, {
+      bool outline = false,
+    }) => Expanded(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Container(
+            width: double.infinity,
+            height: height,
+            decoration: BoxDecoration(
+              color: color,
+              border: outline
+                  ? Border.all(color: Kc.brown, width: Kc.border)
+                  : null,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(8),
               ),
-              const SizedBox(height: 4),
-              Text(label, style: KcText.label.copyWith(fontWeight: FontWeight.w800, fontSize: 13)),
-            ],
+            ),
           ),
-        );
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: KcText.label.copyWith(
+              fontWeight: FontWeight.w800,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
     return StagePage(
       bottom: BottomActions(
-        primary: PrimaryButton(label: 'Run the sale', height: h, onPressed: _ctrl.run),
-        secondary: GhostButton(label: 'Read the market', height: 48, onPressed: _ctrl.readMarket),
+        primary: PrimaryButton(
+          label: 'Run the sale',
+          height: h,
+          onPressed: () async {
+            await showWhySheet(
+              context,
+              smart: true,
+              idea: 'Cost, price and profit',
+              why:
+                  'Profit is what is left after you take your costs away from your sales. A higher price earns more on each item but fewer people buy, and a lower price sells more but earns less on each one. The best price balances both.',
+            );
+            if (mounted) _ctrl.run();
+          },
+        ),
+        secondary: GhostButton(
+          label: 'Read the market',
+          height: 48,
+          onPressed: _ctrl.readMarket,
+        ),
       ),
       children: [
-        FlowHeader(eyebrow: 'Side Hustle · First sale', title: 'Set your price', onBack: _ctrl.back),
+        FlowHeader(
+          eyebrow: 'Side Hustle · First sale',
+          title: 'Set your price',
+          onBack: _ctrl.back,
+        ),
         Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -418,7 +525,10 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _line('Budget used', '${_m(region, cost)} of ${SideHustle.budget}'),
+              _line(
+                'Budget used',
+                '${_m(region, cost)} of ${SideHustle.budget}',
+              ),
               const SizedBox(height: 8),
               _line('If all sell', _m(region, ifAll)),
               const SizedBox(height: 8),
@@ -428,7 +538,10 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
               const SizedBox(height: 8),
               Text(
                 'Profit is what you earn minus what it cost you. Raising the price may mean fewer buyers.',
-                style: KcText.label.copyWith(fontWeight: FontWeight.w700, fontSize: 14),
+                style: KcText.label.copyWith(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
               ),
             ],
           ),
@@ -453,12 +566,12 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
   }
 
   Widget _line(String l, String v) => Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(child: Text(l, style: KcText.label)),
-          Text(v, style: KcText.label),
-        ],
-      );
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      Expanded(child: Text(l, style: KcText.label)),
+      Text(v, style: KcText.label),
+    ],
+  );
 
   // ---------------------------------------------------------- ms-24 market
 
@@ -467,22 +580,38 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
     final buyers = SideHustle.buyers(p.price, p.cost);
     final sold = buyers < p.items ? buyers : p.items;
     return StagePage(
-      bottom: PrimaryButton(label: 'Run the sale', height: h, onPressed: _ctrl.run),
+      bottom: PrimaryButton(
+        label: 'Run the sale',
+        height: h,
+        onPressed: _ctrl.run,
+      ),
       children: [
-        FlowHeader(eyebrow: 'Side Hustle · First sale', title: 'Read the market', onBack: _ctrl.back),
+        FlowHeader(
+          eyebrow: 'Side Hustle · First sale',
+          title: 'Read the market',
+          onBack: _ctrl.back,
+        ),
         Panel(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('How many people would buy', style: KcText.headline.copyWith(fontSize: 18)),
+              Text(
+                'How many people would buy',
+                style: KcText.headline.copyWith(fontSize: 18),
+              ),
               const SizedBox(height: 4),
               SizedBox(
                 height: 190,
                 child: CustomPaint(
-                  painter: _DemandChart(region: region, price: p.price, cost: p.cost),
+                  painter: _DemandChart(
+                    region: region,
+                    price: p.price,
+                    cost: p.cost,
+                  ),
                   child: Semantics(
-                    label: 'Demand curve. At ${_m(region, p.price)}, about $buyers people would buy.',
+                    label:
+                        'Demand curve. At ${_m(region, p.price)}, about $buyers people would buy.',
                     child: const SizedBox.expand(),
                   ),
                 ),
@@ -508,8 +637,20 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(_m(region, SideHustle.minPrice), style: KcText.caption.copyWith(fontWeight: FontWeight.w700, fontSize: 13)),
-                  Text(_m(region, SideHustle.maxPrice), style: KcText.caption.copyWith(fontWeight: FontWeight.w700, fontSize: 13)),
+                  Text(
+                    _m(region, SideHustle.minPrice),
+                    style: KcText.caption.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  Text(
+                    _m(region, SideHustle.maxPrice),
+                    style: KcText.caption.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -535,63 +676,103 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
   }
 
   Widget _boldLine(String l, String v) => Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(child: Text(l, style: KcText.label)),
-          Text(v, style: KcText.label.copyWith(fontWeight: FontWeight.w800)),
-        ],
-      );
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      Expanded(child: Text(l, style: KcText.label)),
+      Text(v, style: KcText.label.copyWith(fontWeight: FontWeight.w800)),
+    ],
+  );
 
   // ------------------------------------------------- ms-25 / app-13 results
 
   Widget _profit(Region region, double h) {
     final r = _ctrl.result!;
     final best = SideHustle.bestPrice(r.plan.cost, r.items);
-    final bestRun = SideHustle.run(HustlePlan(cost: r.plan.cost, price: best, items: r.items));
+    final bestRun = SideHustle.run(
+      HustlePlan(cost: r.plan.cost, price: best, items: r.items),
+    );
     final hint = best != r.price && bestRun.profit > r.profit
         ? 'Curious? A price of ${_m(region, best)} might earn more. You can try it.'
         : 'That price earns the most for this batch. You can still try another.';
     return StagePage(
       gap: 14,
       bottom: BottomActions(
-        primary: PrimaryButton(label: 'Continue', height: h, onPressed: _ctrl.toSummary),
-        secondary: GhostButton(label: 'Try a different price', height: 52, onPressed: _ctrl.tryDifferentPrice),
+        primary: PrimaryButton(
+          label: 'Continue',
+          height: h,
+          onPressed: _ctrl.toSummary,
+        ),
+        secondary: GhostButton(
+          label: 'Try a different price',
+          height: 52,
+          onPressed: _ctrl.tryDifferentPrice,
+        ),
       ),
       children: [
         Row(
           children: [
             const SuccessTick(),
             const SizedBox(width: 10),
-            Expanded(child: Text('You made a profit!', style: KcText.headline.copyWith(fontSize: 28))),
+            Expanded(
+              child: Text(
+                'You made a profit!',
+                style: KcText.headline.copyWith(fontSize: 28),
+              ),
+            ),
           ],
         ),
-        KudiSays('At ${_m(region, r.price)}, ${r.sold} of ${r.items} items sold.', pose: KudiPose.celebrate, width: 100),
+        KudiSays(
+          'At ${_m(region, r.price)}, ${r.sold} of ${r.items} items sold.',
+          pose: KudiPose.celebrate,
+          width: 100,
+        ),
         Panel(
           radius: 20,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AmountRow('Cost (${r.items} items × ${_m(region, r.plan.cost)})', _m(region, r.costs)),
+              AmountRow(
+                'Cost (${r.items} items × ${_m(region, r.plan.cost)})',
+                _m(region, r.costs),
+              ),
               const SizedBox(height: 10),
               AmountRow('Price per item', _m(region, r.price)),
               const SizedBox(height: 10),
               AmountRow('Units sold', '${r.sold}'),
               const SizedBox(height: 10),
-              AmountRow('Income (${r.sold} × ${_m(region, r.price)})', _m(region, r.income)),
+              AmountRow(
+                'Income (${r.sold} × ${_m(region, r.price)})',
+                _m(region, r.income),
+              ),
               const SizedBox(height: 10),
               const RuleLine(),
               const SizedBox(height: 10),
               AmountRow('Profit', _m(region, r.profit), big: true),
               const SizedBox(height: 10),
-              Text('Profit = income minus cost: ${r.income} − ${r.costs} = ${r.profit}.',
-                  style: KcText.label.copyWith(fontWeight: FontWeight.w700, fontSize: 15, color: Kc.brown80)),
+              Text(
+                'Profit = income minus cost: ${r.income} − ${r.costs} = ${r.profit}.',
+                style: KcText.label.copyWith(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  color: Kc.brown80,
+                ),
+              ),
             ],
           ),
         ),
-        const EarnedStrip(coins: SideHustle.coinsReward, xp: SideHustle.xpReward),
+        const EarnedStrip(
+          coins: SideHustle.coinsReward,
+          xp: SideHustle.xpReward,
+        ),
         Panel(
           color: Kc.peach,
-          child: Text(hint, style: KcText.label.copyWith(fontWeight: FontWeight.w700, height: 1.4)),
+          child: Text(
+            hint,
+            style: KcText.label.copyWith(
+              fontWeight: FontWeight.w700,
+              height: 1.4,
+            ),
+          ),
         ),
       ],
     );
@@ -602,13 +783,20 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
     final why = r.sold < r.items && r.price >= 15
         ? 'When the price goes up, fewer people buy. A price a little lower could sell more and earn more.'
         : r.profit < 0
-            ? 'Costs were higher than sales this time. A smaller batch or a price buyers accept can change that.'
-            : 'You made a small profit. A different price or batch size could raise it.';
+        ? 'Costs were higher than sales this time. A smaller batch or a price buyers accept can change that.'
+        : 'You made a small profit. A different price or batch size could raise it.';
     return StagePage(
       gap: 14,
       bottom: BottomActions(
-        primary: PrimaryButton(label: 'Try again', height: h, onPressed: _ctrl.retry),
-        secondary: GhostButton(label: 'Keep this result', onPressed: () => leaveMission(context)),
+        primary: PrimaryButton(
+          label: 'Try again',
+          height: h,
+          onPressed: _ctrl.retry,
+        ),
+        secondary: GhostButton(
+          label: 'Keep this result',
+          onPressed: () => leaveMission(context),
+        ),
       ),
       children: [
         FlowHeader(title: 'Here is what happened', onBack: _ctrl.back),
@@ -628,14 +816,25 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
               const SizedBox(height: 10),
               const RuleLine(),
               const SizedBox(height: 10),
-              AmountRow(r.profit < 0 ? 'Loss' : 'Profit', _m(region, r.profit), big: true),
+              AmountRow(
+                r.profit < 0 ? 'Loss' : 'Profit',
+                _m(region, r.profit),
+                big: true,
+              ),
             ],
           ),
         ),
         Panel(
           color: Kc.peach,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Text(why, style: KcText.label.copyWith(fontWeight: FontWeight.w700, fontSize: 17, height: 1.4)),
+          child: Text(
+            why,
+            style: KcText.label.copyWith(
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
+              height: 1.4,
+            ),
+          ),
         ),
         const SafeNote(),
       ],
@@ -656,31 +855,63 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
         : 'You ran your first sale and read the profit. Next time, test another price to compare.';
     Widget row(HustleTry t) {
       final isBest = identical(t, best);
-      final style = KcText.label.copyWith(fontWeight: FontWeight.w700, fontSize: 17);
+      final style = KcText.label.copyWith(
+        fontWeight: FontWeight.w700,
+        fontSize: 17,
+      );
       return Container(
         padding: EdgeInsets.symmetric(vertical: 8, horizontal: isBest ? 6 : 0),
         decoration: BoxDecoration(
           color: isBest ? Kc.softGold : null,
           borderRadius: BorderRadius.circular(10),
-          border: isBest ? null : const Border(top: BorderSide(color: Kc.creamShade, width: 2)),
+          border: isBest
+              ? null
+              : const Border(top: BorderSide(color: Kc.creamShade, width: 2)),
         ),
         child: Row(
           children: [
-            Expanded(flex: 12, child: Text('${_m(region, t.price)}${isBest ? ' (best)' : ''}', style: style)),
-            Expanded(flex: 10, child: Text('${t.sold} of ${t.items}', style: style)),
-            Expanded(flex: 10, child: Text(_m(region, t.profit), textAlign: TextAlign.right, style: style.copyWith(fontWeight: FontWeight.w800))),
+            Expanded(
+              flex: 12,
+              child: Text(
+                '${_m(region, t.price)}${isBest ? ' (best)' : ''}',
+                style: style,
+              ),
+            ),
+            Expanded(
+              flex: 10,
+              child: Text('${t.sold} of ${t.items}', style: style),
+            ),
+            Expanded(
+              flex: 10,
+              child: Text(
+                _m(region, t.profit),
+                textAlign: TextAlign.right,
+                style: style.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
           ],
         ),
       );
     }
 
-    final head = KcText.label.copyWith(fontWeight: FontWeight.w800, fontSize: 13, color: Kc.brown80);
+    final head = KcText.label.copyWith(
+      fontWeight: FontWeight.w800,
+      fontSize: 13,
+      color: Kc.brown80,
+    );
     return StagePage(
       gap: 14,
-      bottom: PrimaryButton(label: 'Collect my reward', height: h, onPressed: _busy ? null : () => _claim(child)),
+      bottom: PrimaryButton(
+        label: 'Collect my reward',
+        height: h,
+        onPressed: _busy ? null : () => _claim(child),
+      ),
       children: [
         const Eyebrow('Side Hustle · First sale'),
-        Text('Round summary', style: KcText.displayL.copyWith(fontSize: 32, height: 1.1)),
+        Text(
+          'Round summary',
+          style: KcText.displayL.copyWith(fontSize: 32, height: 1.1),
+        ),
         KudiSays(line, pose: KudiPose.thumbsUp, width: 96, size: 17),
         Panel(
           radius: 20,
@@ -693,7 +924,14 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
                 children: [
                   Expanded(flex: 12, child: Text('PRICE', style: head)),
                   Expanded(flex: 10, child: Text('SOLD', style: head)),
-                  Expanded(flex: 10, child: Text('PROFIT', textAlign: TextAlign.right, style: head)),
+                  Expanded(
+                    flex: 10,
+                    child: Text(
+                      'PROFIT',
+                      textAlign: TextAlign.right,
+                      style: head,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 6),
@@ -703,20 +941,34 @@ class _SideHustleFlowState extends ConsumerState<SideHustleFlow> {
         ),
         Row(
           children: [
-            const Expanded(child: RewardTile('+${SideHustle.coinsReward}', 'coins', big: 28)),
+            const Expanded(
+              child: RewardTile('+${SideHustle.coinsReward}', 'coins', big: 28),
+            ),
             const SizedBox(width: 12),
-            const Expanded(child: RewardTile('+${SideHustle.xpReward}', 'XP', big: 28)),
+            const Expanded(
+              child: RewardTile('+${SideHustle.xpReward}', 'XP', big: 28),
+            ),
           ],
         ),
         Panel(
           color: Kc.peach,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Text.rich(
-            const TextSpan(children: [
-              TextSpan(text: 'Skill growing:', style: TextStyle(fontWeight: FontWeight.w800)),
-              TextSpan(text: ' Understand. Cost, price and profit now connect.'),
-            ]),
-            style: KcText.label.copyWith(fontWeight: FontWeight.w700, height: 1.4),
+            const TextSpan(
+              children: [
+                TextSpan(
+                  text: 'Skill growing:',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                TextSpan(
+                  text: ' Understand. Cost, price and profit now connect.',
+                ),
+              ],
+            ),
+            style: KcText.label.copyWith(
+              fontWeight: FontWeight.w700,
+              height: 1.4,
+            ),
           ),
         ),
       ],
@@ -739,7 +991,11 @@ class _DemandChart extends CustomPainter {
     const left = 40.0, top = 10.0, rightPad = 10.0, bottomPad = 40.0;
     final right = size.width - rightPad;
     final bottom = size.height - bottomPad;
-    double x(num p) => left + (p - SideHustle.minPrice) / (SideHustle.maxPrice - SideHustle.minPrice) * (right - left);
+    double x(num p) =>
+        left +
+        (p - SideHustle.minPrice) /
+            (SideHustle.maxPrice - SideHustle.minPrice) *
+            (right - left);
     double y(num b) => bottom - (b / _yMax) * (bottom - top);
 
     final axis = Paint()
@@ -780,7 +1036,11 @@ class _DemandChart extends CustomPainter {
       ..color = Kc.brown
       ..strokeWidth = 2;
     for (var yy = my; yy < bottom; yy += 9) {
-      canvas.drawLine(Offset(mx, yy), Offset(mx, (yy + 5).clamp(0, bottom).toDouble()), dash);
+      canvas.drawLine(
+        Offset(mx, yy),
+        Offset(mx, (yy + 5).clamp(0, bottom).toDouble()),
+        dash,
+      );
     }
     canvas.drawCircle(Offset(mx, my), 9, Paint()..color = Kc.yellow);
     canvas.drawCircle(
@@ -792,9 +1052,24 @@ class _DemandChart extends CustomPainter {
         ..strokeWidth = 3,
     );
 
-    void text(String s, Offset at, {double size = 12, FontWeight w = FontWeight.w700, Color c = Kc.brown80, bool centerX = false}) {
+    void text(
+      String s,
+      Offset at, {
+      double size = 12,
+      FontWeight w = FontWeight.w700,
+      Color c = Kc.brown80,
+      bool centerX = false,
+    }) {
       final tp = TextPainter(
-        text: TextSpan(text: s, style: TextStyle(fontFamily: 'Nunito', fontSize: size, fontWeight: w, color: c)),
+        text: TextSpan(
+          text: s,
+          style: TextStyle(
+            fontFamily: 'Nunito',
+            fontSize: size,
+            fontWeight: w,
+            color: c,
+          ),
+        ),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, centerX ? Offset(at.dx - tp.width / 2, at.dy) : at);
@@ -804,12 +1079,19 @@ class _DemandChart extends CustomPainter {
       text('$v', Offset(left - 22, y(v) - 7));
     }
     for (final p in const [8, 15, 22, 28]) {
-      text(formatMoney(region, p), Offset(x(p).clamp(left + 18, right - 18), bottom + 6), centerX: true);
+      text(
+        formatMoney(region, p),
+        Offset(x(p).clamp(left + 18, right - 18), bottom + 6),
+        centerX: true,
+      );
     }
-    final label = mx > right - 90 ? Offset(mx - 82, my - 24) : Offset(mx + 12, my - 20);
+    final label = mx > right - 90
+        ? Offset(mx - 82, my - 24)
+        : Offset(mx + 12, my - 20);
     text('Your price', label, size: 13, w: FontWeight.w800, c: Kc.brown);
   }
 
   @override
-  bool shouldRepaint(_DemandChart old) => old.price != price || old.cost != cost || old.region != region;
+  bool shouldRepaint(_DemandChart old) =>
+      old.price != price || old.cost != cost || old.region != region;
 }

@@ -8,5 +8,10 @@ import 'clothing_flow.dart';
 /// The screen lives in the mission's state machine (clothing_flow.dart); opened
 /// directly (gallery, `?state=`) it starts at this stage with a sample play.
 Widget build_ms_18_10_12_result_retry(BuildContext context, ScreenState state) {
-  return ClothingBrandFlow(key: const ValueKey('flow-ms-18-10-12-result-retry'), start: ClothingStage.result, state: state, poor: true);
+  return ClothingBrandFlow(
+    key: const ValueKey('flow-ms-18-10-12-result-retry'),
+    start: ClothingStage.result,
+    state: state,
+    poor: true,
+  );
 }

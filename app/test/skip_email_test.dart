@@ -7,17 +7,21 @@ import 'package:kudicubs/core/theme/theme.dart';
 import 'support/fakes.dart';
 
 void main() {
-  testWidgets('skip on the sign-up email step leaves the email step', (tester) async {
+  testWidgets('skip on the sign-up email step leaves the email step', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final container = ProviderContainer(overrides: await fakeOverrides());
     addTearDown(container.dispose);
     final router = container.read(routerProvider);
-    await tester.pumpWidget(UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
-    ));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+      ),
+    );
     router.go('/email');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('screen-au-05-email')), findsOneWidget);

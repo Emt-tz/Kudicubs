@@ -110,6 +110,15 @@ Future<void> mount(
   await tester.pump();
 }
 
+/// Closes the explanation pop-up that follows a money choice.
+Future<void> dismissWhy(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: 500));
+  expect(find.byKey(const Key('story-why')), findsOneWidget);
+  await tester.tap(find.text('Continue'));
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.pump(const Duration(seconds: 1));
+}
+
 Future<void> tapText(WidgetTester tester, String text) async {
   await tester.ensureVisible(find.text(text));
   await tester.tap(find.text(text));
@@ -174,6 +183,7 @@ Future<void> playToSummary(
   expect(find.text('Save or spend?'), findsOneWidget);
   await tapKey(tester, 'choice-${choice.name}');
   await tapText(tester, 'Choose');
+  await dismissWhy(tester);
   expectNoFailureScreen(tester);
   expect(
     find.byKey(

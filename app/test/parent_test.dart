@@ -83,7 +83,11 @@ class _Online extends OnlineNotifier {
 
 /// The foundation fakes, with the repositories this area changes swapped for ours
 /// (a provider can only be overridden once, so `fakeOverrides` is not reused here).
-Future<List<Override>> _overrides({_Parent? parent, FakeChildren? children, _Devices? devices}) async {
+Future<List<Override>> _overrides({
+  _Parent? parent,
+  FakeChildren? children,
+  _Devices? devices,
+}) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   return [
@@ -100,7 +104,11 @@ Future<List<Override>> _overrides({_Parent? parent, FakeChildren? children, _Dev
   ];
 }
 
-Future<void> _pump(WidgetTester tester, Widget screen, List<Override> overrides) async {
+Future<void> _pump(
+  WidgetTester tester,
+  Widget screen,
+  List<Override> overrides,
+) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -136,8 +144,13 @@ Future<void> _enter(WidgetTester tester, String key, String text) async {
 ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
 
-Child _kid(int i) =>
-    Child(id: 'k$i', nickname: kNicknameChoices[i], ageBand: AgeBand.b4_6, region: Region.gh, avatar: 'cub-friend-1');
+Child _kid(int i) => Child(
+  id: 'k$i',
+  nickname: kNicknameChoices[i],
+  ageBand: AgeBand.b4_6,
+  region: Region.gh,
+  avatar: 'cub-friend-1',
+);
 
 const _parentIds = [
   'app-17-parent-children',
@@ -161,43 +174,71 @@ const _parentIds = [
 ];
 
 void main() {
-  testWidgets('all 18 parent screens render in every state and keep their key', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final overrides = await _overrides();
-    for (final id in _parentIds) {
-      for (final state in ScreenState.values) {
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: overrides,
-            child: MaterialApp(
-              theme: AppTheme.light,
-              home: Builder(builder: (c) => registry[id]!(c, state)),
+  testWidgets(
+    'all 18 parent screens render in every state and keep their key',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final overrides = await _overrides();
+      for (final id in _parentIds) {
+        for (final state in ScreenState.values) {
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: overrides,
+              child: MaterialApp(
+                theme: AppTheme.light,
+                home: Builder(builder: (c) => registry[id]!(c, state)),
+              ),
             ),
-          ),
-        );
-        await tester.pump(const Duration(milliseconds: 50));
-        expect(find.byKey(Key('screen-$id')), findsOneWidget, reason: '$id / ${state.name}');
-        expect(tester.takeException(), isNull, reason: '$id / ${state.name}');
+          );
+          await tester.pump(const Duration(milliseconds: 50));
+          expect(
+            find.byKey(Key('screen-$id')),
+            findsOneWidget,
+            reason: '$id / ${state.name}',
+          );
+          expect(tester.takeException(), isNull, reason: '$id / ${state.name}');
+        }
       }
-    }
-    // let the lock-out ticker and the toast timer die with the widget tree
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 5));
-  });
+      // let the lock-out ticker and the toast timer die with the widget tree
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    },
+  );
 
   group('rules', () {
-    test('new child: nickname required, at most 20 characters, at most 5 children', () {
-      expect(validateNewChild(nickname: null, existingChildren: 1), AddChildProblem.noNickname);
-      expect(validateNewChild(nickname: '   ', existingChildren: 1), AddChildProblem.noNickname);
-      expect(validateNewChild(nickname: 'A' * 20, existingChildren: 1), isNull);
-      expect(validateNewChild(nickname: 'A' * 21, existingChildren: 1), AddChildProblem.nicknameTooLong);
-      expect(validateNewChild(nickname: 'Ama', existingChildren: 4), isNull);
-      expect(validateNewChild(nickname: 'Ama', existingChildren: kMaxChildren), AddChildProblem.tooMany);
-      expect(addChildMessage(AddChildProblem.noNickname), 'Choose a nickname from the list to continue.');
-      expect(kNicknameChoices.every((n) => n.length <= kNicknameMax), isTrue);
-    });
+    test(
+      'new child: nickname required, at most 20 characters, at most 5 children',
+      () {
+        expect(
+          validateNewChild(nickname: null, existingChildren: 1),
+          AddChildProblem.noNickname,
+        );
+        expect(
+          validateNewChild(nickname: '   ', existingChildren: 1),
+          AddChildProblem.noNickname,
+        );
+        expect(
+          validateNewChild(nickname: 'A' * 20, existingChildren: 1),
+          isNull,
+        );
+        expect(
+          validateNewChild(nickname: 'A' * 21, existingChildren: 1),
+          AddChildProblem.nicknameTooLong,
+        );
+        expect(validateNewChild(nickname: 'Ama', existingChildren: 4), isNull);
+        expect(
+          validateNewChild(nickname: 'Ama', existingChildren: kMaxChildren),
+          AddChildProblem.tooMany,
+        );
+        expect(
+          addChildMessage(AddChildProblem.noNickname),
+          'Choose a nickname from the list to continue.',
+        );
+        expect(kNicknameChoices.every((n) => n.length <= kNicknameMax), isTrue);
+      },
+    );
 
     test('countdown text and remaining time', () {
       expect(formatCountdown(const Duration(minutes: 4, seconds: 32)), '4:32');
@@ -206,8 +247,14 @@ void main() {
       expect(formatCountdown(Duration.zero), '0:00');
       expect(formatCountdown(const Duration(seconds: -3)), '0:00');
       final now = DateTime(2026, 1, 1, 12);
-      expect(lockRemaining(now.add(const Duration(minutes: 5)), now), kPinLockDuration);
-      expect(lockRemaining(now.subtract(const Duration(seconds: 1)), now), Duration.zero);
+      expect(
+        lockRemaining(now.add(const Duration(minutes: 5)), now),
+        kPinLockDuration,
+      );
+      expect(
+        lockRemaining(now.subtract(const Duration(seconds: 1)), now),
+        Duration.zero,
+      );
       expect(lockRemaining(null, now), Duration.zero);
     });
 
@@ -224,8 +271,13 @@ void main() {
       expect(relativeDay(DateTime(2026, 5, 20, 1), now), 'today');
       expect(relativeDay(DateTime(2026, 5, 19, 23), now), 'yesterday');
       expect(relativeDay(DateTime(2026, 5, 17), now), '3 days ago');
-      Attempt a(String m, AttemptOutcome o) =>
-          Attempt(id: m + o.name, childId: 'c', missionId: m, outcome: o, startedAt: now);
+      Attempt a(String m, AttemptOutcome o) => Attempt(
+        id: m + o.name,
+        childId: 'c',
+        missionId: m,
+        outcome: o,
+        startedAt: now,
+      );
       final p = skillPercents([
         a('m_4_6_lost_coins', AttemptOutcome.success),
         a('m_4_6_lost_coins', AttemptOutcome.success),
@@ -239,9 +291,17 @@ void main() {
   });
 
   group('PIN entry', () {
-    Future<_Parent> open(WidgetTester tester, {VoidCallback? onUnlocked, VoidCallback? onLocked}) async {
+    Future<_Parent> open(
+      WidgetTester tester, {
+      VoidCallback? onUnlocked,
+      VoidCallback? onLocked,
+    }) async {
       final parent = _Parent();
-      await _pump(tester, ParentPinEntry(onUnlocked: onUnlocked, onLocked: onLocked), await _overrides(parent: parent));
+      await _pump(
+        tester,
+        ParentPinEntry(onUnlocked: onUnlocked, onLocked: onLocked),
+        await _overrides(parent: parent),
+      );
       return parent;
     }
 
@@ -254,7 +314,9 @@ void main() {
       expect(_container(tester).read(parentUnlockedProvider), isTrue);
     });
 
-    testWidgets('wrong PIN shows a message, clears the dots and stays locked', (tester) async {
+    testWidgets('wrong PIN shows a message, clears the dots and stays locked', (
+      tester,
+    ) async {
       var unlocked = 0;
       await open(tester, onUnlocked: () => unlocked++);
       await _type(tester, '1357');
@@ -271,7 +333,9 @@ void main() {
       expect(find.byKey(const Key('pin-message')), findsNothing);
     });
 
-    testWidgets('locked answer opens the lock-out and does not unlock', (tester) async {
+    testWidgets('locked answer opens the lock-out and does not unlock', (
+      tester,
+    ) async {
       var locked = 0;
       await open(tester, onLocked: () => locked++);
       await _type(tester, '0000');
@@ -280,14 +344,19 @@ void main() {
       expect(_container(tester).read(parentUnlockedProvider), isFalse);
     });
 
-    testWidgets('no connection while checking shows a retry message, not a wrong-PIN count', (tester) async {
-      await open(tester);
-      await _type(tester, '9999');
-      await tester.pumpAndSettle();
-      expect(find.textContaining('could not check the PIN'), findsOneWidget);
-    });
+    testWidgets(
+      'no connection while checking shows a retry message, not a wrong-PIN count',
+      (tester) async {
+        await open(tester);
+        await _type(tester, '9999');
+        await tester.pumpAndSettle();
+        expect(find.textContaining('could not check the PIN'), findsOneWidget);
+      },
+    );
 
-    testWidgets('no more than four digits are taken while checking', (tester) async {
+    testWidgets('no more than four digits are taken while checking', (
+      tester,
+    ) async {
       final parent = await open(tester);
       await _type(tester, '1357');
       await _type(tester, '2');
@@ -297,7 +366,9 @@ void main() {
   });
 
   group('lock-out', () {
-    testWidgets('counts down from pin_locked_until and ends once', (tester) async {
+    testWidgets('counts down from pin_locked_until and ends once', (
+      tester,
+    ) async {
       final t0 = DateTime(2026, 5, 20, 10);
       var clock = t0;
       var expired = 0;
@@ -326,10 +397,15 @@ void main() {
       expect(expired, 1);
     });
 
-    testWidgets('keeps the design copy and the safe-progress note', (tester) async {
+    testWidgets('keeps the design copy and the safe-progress note', (
+      tester,
+    ) async {
       await _pump(tester, const ParentLockoutView(), await _overrides());
       expect(find.text('Email me a code'), findsOneWidget);
-      expect(find.textContaining('coins, badges and progress are safe'), findsOneWidget);
+      expect(
+        find.textContaining('coins, badges and progress are safe'),
+        findsOneWidget,
+      );
       expect(find.text('Back to the game'), findsOneWidget);
       // fallback when no lock is recorded: the full lock time
       expect(find.text('5:00'), findsOneWidget);
@@ -340,15 +416,24 @@ void main() {
     bool enabled(WidgetTester tester) => tester
         .widget<Semantics>(
           find.byWidgetPredicate(
-            (w) => w is Semantics && w.properties.label == 'Delete everything' && w.properties.button == true,
+            (w) =>
+                w is Semantics &&
+                w.properties.label == 'Delete everything' &&
+                w.properties.button == true,
           ),
         )
         .properties
         .enabled!;
 
-    testWidgets('stays disabled until the box is ticked and the word typed', (tester) async {
+    testWidgets('stays disabled until the box is ticked and the word typed', (
+      tester,
+    ) async {
       final parent = _Parent();
-      await _pump(tester, ParentDeleteFlow(onFinished: () {}), await _overrides(parent: parent));
+      await _pump(
+        tester,
+        ParentDeleteFlow(onFinished: () {}),
+        await _overrides(parent: parent),
+      );
       expect(enabled(tester), isFalse);
 
       await _tapKey(tester, 'delete-understand');
@@ -369,7 +454,9 @@ void main() {
       expect(parent.deleteCalls, 0);
     });
 
-    testWidgets('deletes, shows the deleted screen, then clears this phone', (tester) async {
+    testWidgets('deletes, shows the deleted screen, then clears this phone', (
+      tester,
+    ) async {
       var finished = 0;
       final parent = _Parent();
       final devices = _Devices();
@@ -394,10 +481,16 @@ void main() {
       expect(finished, 1);
     });
 
-    testWidgets('a failed delete goes back with a message and erases nothing', (tester) async {
+    testWidgets('a failed delete goes back with a message and erases nothing', (
+      tester,
+    ) async {
       final parent = _Parent()..deleteFails = true;
       final devices = _Devices();
-      await _pump(tester, ParentDeleteFlow(onFinished: () {}), await _overrides(parent: parent, devices: devices));
+      await _pump(
+        tester,
+        ParentDeleteFlow(onFinished: () {}),
+        await _overrides(parent: parent, devices: devices),
+      );
       await _tapKey(tester, 'delete-understand');
       await _enter(tester, 'delete-word', 'DELETE');
       await tester.pump();
@@ -409,9 +502,15 @@ void main() {
       expect(devices.forgotten, isFalse);
     });
 
-    testWidgets('the deleted screen is a real page with one action', (tester) async {
+    testWidgets('the deleted screen is a real page with one action', (
+      tester,
+    ) async {
       var done = 0;
-      await _pump(tester, DeletedView(onDone: () => done++), await _overrides());
+      await _pump(
+        tester,
+        DeletedView(onDone: () => done++),
+        await _overrides(),
+      );
       expect(find.text('All done'), findsOneWidget);
       await tester.tap(find.text('Back to start'));
       expect(done, 1);
@@ -422,7 +521,11 @@ void main() {
     testWidgets('adds the chosen nickname, band and country', (tester) async {
       final kids = FakeChildren();
       Child? added;
-      await _pump(tester, AddChildView(onAdded: (c) => added = c), await _overrides(children: kids));
+      await _pump(
+        tester,
+        AddChildView(onAdded: (c) => added = c),
+        await _overrides(children: kids),
+      );
       await _tapKey(tester, 'nick-Zara');
       await _tapKey(tester, 'band-b7_9');
       await _tapKey(tester, 'region-ng');
@@ -435,81 +538,129 @@ void main() {
       expect(kids.items.length, 2);
     });
 
-    testWidgets('no nickname shows the one-thing-to-fix message and adds nothing', (tester) async {
-      final kids = FakeChildren();
+    testWidgets(
+      'no nickname shows the one-thing-to-fix message and adds nothing',
+      (tester) async {
+        final kids = FakeChildren();
+        var added = 0;
+        await _pump(
+          tester,
+          AddChildView(startWithProblem: true, onAdded: (_) => added++),
+          await _overrides(children: kids),
+        );
+        expect(find.text('Choose a nickname from the list'), findsOneWidget);
+        expect(
+          find.textContaining('One thing to fix.', findRichText: true),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Add child'));
+        await tester.pumpAndSettle();
+        expect(added, 0);
+        expect(kids.items.length, 1);
+
+        // choosing a nickname clears the problem and lets it through
+        await _tapKey(tester, 'nick-Tobi');
+        await tester.pump();
+        expect(
+          find.textContaining('One thing to fix.', findRichText: true),
+          findsNothing,
+        );
+        await tester.tap(find.text('Add child'));
+        await tester.pumpAndSettle();
+        expect(added, 1);
+      },
+    );
+
+    testWidgets('a sixth child is refused', (tester) async {
+      final kids = FakeChildren()
+        ..items.addAll([for (var i = 1; i < 5; i++) _kid(i)]);
       var added = 0;
       await _pump(
         tester,
-        AddChildView(startWithProblem: true, onAdded: (_) => added++),
+        AddChildView(onAdded: (_) => added++),
         await _overrides(children: kids),
       );
-      expect(find.text('Choose a nickname from the list'), findsOneWidget);
-      expect(find.textContaining('One thing to fix.', findRichText: true), findsOneWidget);
-      await tester.tap(find.text('Add child'));
-      await tester.pumpAndSettle();
-      expect(added, 0);
-      expect(kids.items.length, 1);
-
-      // choosing a nickname clears the problem and lets it through
-      await _tapKey(tester, 'nick-Tobi');
-      await tester.pump();
-      expect(find.textContaining('One thing to fix.', findRichText: true), findsNothing);
-      await tester.tap(find.text('Add child'));
-      await tester.pumpAndSettle();
-      expect(added, 1);
-    });
-
-    testWidgets('a sixth child is refused', (tester) async {
-      final kids = FakeChildren()..items.addAll([for (var i = 1; i < 5; i++) _kid(i)]);
-      var added = 0;
-      await _pump(tester, AddChildView(onAdded: (_) => added++), await _overrides(children: kids));
       await _tapKey(tester, 'nick-Sam');
       await tester.pump();
       await tester.tap(find.text('Add child'));
       await tester.pumpAndSettle();
       expect(added, 0);
-      expect(find.textContaining('up to 5 children', findRichText: true), findsWidgets);
+      expect(
+        find.textContaining('up to 5 children', findRichText: true),
+        findsWidgets,
+      );
     });
 
-    testWidgets('a server error shows the problem and keeps the form', (tester) async {
+    testWidgets('a server error shows the problem and keeps the form', (
+      tester,
+    ) async {
       final kids = _FailingChildren();
       var added = 0;
-      await _pump(tester, AddChildView(onAdded: (_) => added++), await _overrides(children: kids));
+      await _pump(
+        tester,
+        AddChildView(onAdded: (_) => added++),
+        await _overrides(children: kids),
+      );
       await tester.tap(find.text('Add child'));
       await tester.pumpAndSettle();
       expect(added, 0);
-      expect(find.textContaining('We could not add your child.', findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining('We could not add your child.', findRichText: true),
+        findsOneWidget,
+      );
     });
   });
 
   group('children and settings', () {
-    testWidgets('the one-child page shows the real wallet and the no-play state', (tester) async {
-      await _pump(tester, const ParentChildView(childId: 'c1', forceNoPlay: true), await _overrides());
-      await tester.pumpAndSettle();
-      expect(find.text('Ama has not played yet'), findsOneWidget);
-      expect(find.text('Back to the game'), findsOneWidget);
-    });
+    testWidgets(
+      'the one-child page shows the real wallet and the no-play state',
+      (tester) async {
+        await _pump(
+          tester,
+          const ParentChildView(childId: 'c1', forceNoPlay: true),
+          await _overrides(),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Ama has not played yet'), findsOneWidget);
+        expect(find.text('Back to the game'), findsOneWidget);
+      },
+    );
 
-    testWidgets('changing the age band asks first and keeps progress', (tester) async {
+    testWidgets('changing the age band asks first and keeps progress', (
+      tester,
+    ) async {
       final kids = FakeChildren();
-      await _pump(tester, const ParentSettingsView(), await _overrides(children: kids));
+      await _pump(
+        tester,
+        const ParentSettingsView(),
+        await _overrides(children: kids),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Settings for Ama'), findsOneWidget);
 
       await _tapKey(tester, 'settings-band-b7_9');
       await tester.pumpAndSettle();
       expect(find.text('Change Ama to ages 7–9?'), findsOneWidget);
-      expect(find.textContaining("Ama's progress is kept.", findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining("Ama's progress is kept.", findRichText: true),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('Keep ages 4–6'));
       await tester.pumpAndSettle();
-      expect(_container(tester).read(childrenProvider).value!.first.ageBand, AgeBand.b4_6);
+      expect(
+        _container(tester).read(childrenProvider).value!.first.ageBand,
+        AgeBand.b4_6,
+      );
 
       await _tapKey(tester, 'settings-band-b7_9');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Change to ages 7–9'));
       await tester.pumpAndSettle();
-      expect(_container(tester).read(childrenProvider).value!.first.ageBand, AgeBand.b7_9);
+      expect(
+        _container(tester).read(childrenProvider).value!.first.ageBand,
+        AgeBand.b7_9,
+      );
       expect(find.text('Saved'), findsOneWidget);
       await tester.pump(const Duration(seconds: 4));
     });

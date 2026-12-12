@@ -19,12 +19,25 @@ void main() {
 
     for (final entry in registry.entries) {
       for (final state in ScreenState.values) {
-        await tester.pumpWidget(ProviderScope(
-          overrides: overrides,
-          child: MaterialApp(theme: AppTheme.light, home: Builder(builder: (c) => entry.value(c, state))),
-        ));
-        expect(find.byKey(Key('screen-${entry.key}')), findsOneWidget, reason: '${entry.key} / ${state.name}');
-        expect(tester.takeException(), isNull, reason: '${entry.key} / ${state.name}');
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: overrides,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: Builder(builder: (c) => entry.value(c, state)),
+            ),
+          ),
+        );
+        expect(
+          find.byKey(Key('screen-${entry.key}')),
+          findsOneWidget,
+          reason: '${entry.key} / ${state.name}',
+        );
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${entry.key} / ${state.name}',
+        );
       }
     }
   });
@@ -37,10 +50,12 @@ void main() {
     final container = ProviderContainer(overrides: overrides);
     addTearDown(container.dispose);
     final router = container.read(routerProvider);
-    await tester.pumpWidget(UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
-    ));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+      ),
+    );
 
     router.go('/screen/app-14-wallet?state=loading');
     await tester.pumpAndSettle();
@@ -66,8 +81,19 @@ void main() {
   });
 
   test('redirect rules', () {
-    String? r(String p, {bool onboarded = true, bool unlocked = false, SystemStatus s = SystemStatus.ok, bool online = true}) =>
-        redirectFor(uri: Uri.parse(p), onboarded: onboarded, parentUnlocked: unlocked, status: s, online: online);
+    String? r(
+      String p, {
+      bool onboarded = true,
+      bool unlocked = false,
+      SystemStatus s = SystemStatus.ok,
+      bool online = true,
+    }) => redirectFor(
+      uri: Uri.parse(p),
+      onboarded: onboarded,
+      parentUnlocked: unlocked,
+      status: s,
+      online: online,
+    );
     expect(r('/home', onboarded: false), '/welcome');
     expect(r('/age', onboarded: false), isNull);
     expect(r('/home', s: SystemStatus.maintenance), '/system/maintenance');

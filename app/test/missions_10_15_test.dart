@@ -330,7 +330,9 @@ void main() {
         missionsRepositoryProvider.overrideWithValue(FakeMissions()),
         parentRepositoryProvider.overrideWithValue(FakeParent()),
         onlineProvider.overrideWith(_Online.new),
-        currentChildProvider.overrideWithValue(const AsyncData<Child?>(sampleChild)),
+        currentChildProvider.overrideWithValue(
+          const AsyncData<Child?>(sampleChild),
+        ),
       ];
     });
 
@@ -386,6 +388,10 @@ void main() {
         );
         await tester.tap(find.text('Choose investor'));
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Continue'));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
         expect(
           find.byKey(const Key('screen-ms-16-10-12-resource')),
           findsOneWidget,
@@ -407,6 +413,8 @@ void main() {
           isEmpty,
         ); // coins arrive only when the reward is collected
         await tester.tap(find.text('Continue'));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(seconds: 1));
         await tester.pumpAndSettle();
         expect(
           find.byKey(const Key('screen-ms-19-10-12-summary')),
@@ -461,6 +469,8 @@ void main() {
         );
         expect(find.text('GH₵ 160 of 200'), findsOneWidget);
         await tester.tap(find.text('Run the sale'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Continue'));
         await tester.pumpAndSettle();
         expect(
           find.byKey(const Key('screen-ms-25-13-15-result-profit')),

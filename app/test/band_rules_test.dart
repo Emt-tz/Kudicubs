@@ -31,8 +31,14 @@ void main() {
   });
 
   test('button heights and first hints follow the band table', () {
-    expect([for (final b in AgeBand.values) mainButtonHeight(b)], [76, 64, 64, 56]);
-    expect([for (final b in AgeBand.values) firstHintSeconds(b)], [6, 8, 10, 12]);
+    expect(
+      [for (final b in AgeBand.values) mainButtonHeight(b)],
+      [76, 64, 64, 56],
+    );
+    expect(
+      [for (final b in AgeBand.values) firstHintSeconds(b)],
+      [6, 8, 10, 12],
+    );
     expect(hasTimers(AgeBand.b4_6), isFalse);
   });
 
@@ -40,9 +46,25 @@ void main() {
     var b = const Balances(coins: 120, xp: 360);
     // a failed attempt records no wallet event at all, so the balance is unchanged
     expect(b.coins, 120);
-    b = b.apply(WalletEvent(id: 'x', childId: 'c', kind: WalletKind.earn, amount: 10, createdAt: DateTime(2026)));
+    b = b.apply(
+      WalletEvent(
+        id: 'x',
+        childId: 'c',
+        kind: WalletKind.earn,
+        amount: 10,
+        createdAt: DateTime(2026),
+      ),
+    );
     expect(b.coins, 130);
-    b = b.apply(WalletEvent(id: 'y', childId: 'c', kind: WalletKind.save, amount: 40, createdAt: DateTime(2026)));
+    b = b.apply(
+      WalletEvent(
+        id: 'y',
+        childId: 'c',
+        kind: WalletKind.save,
+        amount: 40,
+        createdAt: DateTime(2026),
+      ),
+    );
     expect((b.coins, b.saved), (90, 40));
   });
 }

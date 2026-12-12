@@ -10,7 +10,8 @@ import '../../core/widgets/widgets.dart';
 /// (kept inside this folder: nothing here is a core widget).
 
 /// Records one finished or abandoned attempt (the host adds child and mission).
-typedef AttemptSink = Future<void> Function(AttemptOutcome outcome, DateTime startedAt);
+typedef AttemptSink =
+    Future<void> Function(AttemptOutcome outcome, DateTime startedAt);
 
 /// Leaves the mission: back to the previous route, or home when there is none.
 void leaveMission(BuildContext context) {
@@ -37,7 +38,12 @@ void goHome(BuildContext context) {
 /// Wraps [normal] with the loading / empty / error / offline gallery states,
 /// keyed so each canvas id is found on screen.
 class StateGate extends StatelessWidget {
-  const StateGate({super.key, required this.state, required this.normal, this.onRetry});
+  const StateGate({
+    super.key,
+    required this.state,
+    required this.normal,
+    this.onRetry,
+  });
 
   final ScreenState state;
   final Widget normal;
@@ -49,11 +55,17 @@ class StateGate extends StatelessWidget {
       state: state,
       normal: normal,
       onRetry: onRetry,
-      empty: const EmptyView(title: 'Add a child first', message: 'Missions need a child profile to play.'),
+      empty: const EmptyView(
+        title: 'Add a child first',
+        message: 'Missions need a child profile to play.',
+      ),
     );
     if (state == ScreenState.normal) return view;
     // The state views have no page of their own; give them one (cream, safe area).
-    return Material(color: Kc.cream, child: SafeArea(child: view));
+    return Material(
+      color: Kc.cream,
+      child: SafeArea(child: view),
+    );
   }
 }
 
@@ -97,9 +109,22 @@ class FlowHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (eyebrow != null) Text(eyebrow!.toUpperCase(), style: _eyebrow, maxLines: 1, overflow: TextOverflow.ellipsis),
+              if (eyebrow != null)
+                Text(
+                  eyebrow!.toUpperCase(),
+                  style: _eyebrow,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               if (title != null)
-                Text(title!, style: KcText.title.copyWith(fontWeight: FontWeight.w800, fontSize: 26, height: 1.1)),
+                Text(
+                  title!,
+                  style: KcText.title.copyWith(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 26,
+                    height: 1.1,
+                  ),
+                ),
             ],
           ),
         ),
@@ -108,7 +133,11 @@ class FlowHeader extends StatelessWidget {
   }
 }
 
-final TextStyle _eyebrow = KcText.caption.copyWith(fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 0.5);
+final TextStyle _eyebrow = KcText.caption.copyWith(
+  fontWeight: FontWeight.w800,
+  fontSize: 13,
+  letterSpacing: 0.5,
+);
 
 /// Small caps line used above titles.
 class Eyebrow extends StatelessWidget {
@@ -116,7 +145,8 @@ class Eyebrow extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(text.toUpperCase(), style: _eyebrow);
+  Widget build(BuildContext context) =>
+      Text(text.toUpperCase(), style: _eyebrow);
 }
 
 /// White (or tinted) rounded card with the brand's brown outline.
@@ -138,20 +168,26 @@ class Panel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: padding,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: Kc.brown, width: border),
-        ),
-        child: child,
-      );
+    width: double.infinity,
+    padding: padding,
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: Kc.brown, width: border),
+    ),
+    child: child,
+  );
 }
 
 /// Kudi next to a speech bubble.
 class KudiSays extends StatelessWidget {
-  const KudiSays(this.text, {super.key, this.pose = KudiPose.headphones, this.width = 84, this.size = 18});
+  const KudiSays(
+    this.text, {
+    super.key,
+    this.pose = KudiPose.headphones,
+    this.width = 84,
+    this.size = 18,
+  });
 
   final String text;
   final KudiPose pose;
@@ -160,17 +196,24 @@ class KudiSays extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        children: [
-          KudiImage(pose, width: width),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Panel(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Text(text, style: KcText.label.copyWith(fontWeight: FontWeight.w800, fontSize: size, height: 1.3)),
+    children: [
+      KudiImage(pose, width: width),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Panel(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Text(
+            text,
+            style: KcText.label.copyWith(
+              fontWeight: FontWeight.w800,
+              fontSize: size,
+              height: 1.3,
             ),
           ),
-        ],
-      );
+        ),
+      ),
+    ],
+  );
 }
 
 /// A label on the left and a bold value on the right.
@@ -183,8 +226,12 @@ class AmountRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lStyle = big ? KcText.headline.copyWith(fontSize: 24, height: 1.1) : KcText.label.copyWith(fontSize: 17);
-    final vStyle = big ? lStyle : KcText.label.copyWith(fontSize: 17, fontWeight: FontWeight.w800);
+    final lStyle = big
+        ? KcText.headline.copyWith(fontSize: 24, height: 1.1)
+        : KcText.label.copyWith(fontSize: 17);
+    final vStyle = big
+        ? lStyle
+        : KcText.label.copyWith(fontSize: 17, fontWeight: FontWeight.w800);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,15 +256,20 @@ class SafeNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        children: [
-          const Icon(Icons.check_circle_rounded, color: Kc.success, size: 26),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text('Your coins, XP and badges are safe.',
-                style: KcText.label.copyWith(fontWeight: FontWeight.w800, color: Kc.success)),
+    children: [
+      const Icon(Icons.check_circle_rounded, color: Kc.success, size: 26),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Text(
+          'Your coins, XP and badges are safe.',
+          style: KcText.label.copyWith(
+            fontWeight: FontWeight.w800,
+            color: Kc.success,
           ),
-        ],
-      );
+        ),
+      ),
+    ],
+  );
 }
 
 /// "You earned 60 coins and 60 XP" strip.
@@ -229,24 +281,32 @@ class EarnedStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Panel(
-        color: Kc.softGold,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: Kc.gold,
-                shape: BoxShape.circle,
-                border: Border.all(color: Kc.brown, width: Kc.border),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: Text('You earned $coins coins and $xp XP', style: KcText.label.copyWith(fontWeight: FontWeight.w800, fontSize: 18))),
-          ],
+    color: Kc.softGold,
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    child: Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: Kc.gold,
+            shape: BoxShape.circle,
+            border: Border.all(color: Kc.brown, width: Kc.border),
+          ),
         ),
-      );
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            'You earned $coins coins and $xp XP',
+            style: KcText.label.copyWith(
+              fontWeight: FontWeight.w800,
+              fontSize: 18,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Big number with a caption, on a gold tile (summary screens).
@@ -259,20 +319,29 @@ class RewardTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: Kc.softGold,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Kc.brown, width: Kc.border),
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(
+      color: Kc.softGold,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: Kc.brown, width: Kc.border),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(value, style: KcText.headline.copyWith(fontSize: big)),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: KcText.headline.copyWith(fontSize: big))),
-            Text(caption, style: KcText.label.copyWith(fontWeight: FontWeight.w800, fontSize: 14)),
-          ],
+        Text(
+          caption,
+          style: KcText.label.copyWith(
+            fontWeight: FontWeight.w800,
+            fontSize: 14,
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 /// A horizontal slider in the brand look: orange fill, yellow thumb with a brown ring.
@@ -300,11 +369,20 @@ class KcSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = KcText.label.copyWith(fontWeight: FontWeight.w800, fontSize: labelSize);
+    final style = KcText.label.copyWith(
+      fontWeight: FontWeight.w800,
+      fontSize: labelSize,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(children: [Expanded(child: Text(label, style: style)), const SizedBox(width: 8), Text(valueText, style: style)]),
+        Row(
+          children: [
+            Expanded(child: Text(label, style: style)),
+            const SizedBox(width: 8),
+            Text(valueText, style: style),
+          ],
+        ),
         SizedBox(
           height: 40,
           child: SliderTheme(
@@ -339,7 +417,8 @@ class _RingThumb extends SliderComponentShape {
   const _RingThumb();
 
   @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size.fromRadius(14);
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
+      const Size.fromRadius(14);
 
   @override
   void paint(
@@ -376,16 +455,31 @@ class SoftNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Panel(
-        radius: 16,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
-          children: [
-            Container(width: 14, height: 14, decoration: const BoxDecoration(color: Kc.orange, shape: BoxShape.circle)),
-            const SizedBox(width: 10),
-            Expanded(child: Text(text, style: KcText.label.copyWith(fontWeight: FontWeight.w800, fontSize: 15))),
-          ],
+    radius: 16,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    child: Row(
+      children: [
+        Container(
+          width: 14,
+          height: 14,
+          decoration: const BoxDecoration(
+            color: Kc.orange,
+            shape: BoxShape.circle,
+          ),
         ),
-      );
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: KcText.label.copyWith(
+              fontWeight: FontWeight.w800,
+              fontSize: 15,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Pinned bottom actions: one primary, optional quieter secondary.
@@ -397,17 +491,22 @@ class BottomActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          primary,
-          if (secondary != null) ...[const SizedBox(height: 8), secondary!],
-        ],
-      );
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      primary,
+      if (secondary != null) ...[const SizedBox(height: 8), secondary!],
+    ],
+  );
 }
 
 /// Page body used by every stage: scrolling content over a pinned [bottom].
 class StagePage extends StatelessWidget {
-  const StagePage({super.key, required this.children, this.bottom, this.gap = 12});
+  const StagePage({
+    super.key,
+    required this.children,
+    this.bottom,
+    this.gap = 12,
+  });
 
   final List<Widget> children;
   final Widget? bottom;
@@ -421,7 +520,9 @@ class StagePage extends StatelessWidget {
         builder: (context, box) => SingleChildScrollView(
           padding: const EdgeInsets.only(top: Kc.s3, bottom: Kc.s2),
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: box.maxHeight - Kc.s3 - Kc.s2),
+            constraints: BoxConstraints(
+              minHeight: box.maxHeight - Kc.s3 - Kc.s2,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -440,7 +541,12 @@ class StagePage extends StatelessWidget {
 
 /// White outlined pill for the quiet second action ("Keep this result").
 class GhostButton extends StatelessWidget {
-  const GhostButton({super.key, required this.label, required this.onPressed, this.height = 56});
+  const GhostButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.height = 56,
+  });
 
   final String label;
   final VoidCallback? onPressed;
@@ -448,25 +554,25 @@ class GhostButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onPressed,
-          child: Container(
-            height: height,
-            width: double.infinity,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Kc.white,
-              borderRadius: BorderRadius.circular(Kc.rPill),
-              border: Border.all(color: Kc.brown, width: Kc.border),
-            ),
-            child: Text(label, style: KcText.buttonSmall),
-          ),
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onPressed,
+      child: Container(
+        height: height,
+        width: double.infinity,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Kc.white,
+          borderRadius: BorderRadius.circular(Kc.rPill),
+          border: Border.all(color: Kc.brown, width: Kc.border),
         ),
-      );
+        child: Text(label, style: KcText.buttonSmall),
+      ),
+    ),
+  );
 }
 
 /// Green round tick used by success headers.
@@ -476,9 +582,9 @@ class SuccessTick extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: const BoxDecoration(color: Kc.success, shape: BoxShape.circle),
-        child: Icon(Icons.check_rounded, color: Kc.white, size: size * 0.7),
-      );
+    width: size,
+    height: size,
+    decoration: const BoxDecoration(color: Kc.success, shape: BoxShape.circle),
+    child: Icon(Icons.check_rounded, color: Kc.white, size: size * 0.7),
+  );
 }

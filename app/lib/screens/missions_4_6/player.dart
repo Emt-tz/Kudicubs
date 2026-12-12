@@ -18,6 +18,7 @@ import '../home/reward_coordinator.dart';
 import 'common.dart';
 import 'content.dart';
 import 'logic.dart';
+import '../missions_story/why_sheet.dart';
 import 'saver.dart';
 import 'views.dart';
 
@@ -317,7 +318,21 @@ class _LostCoinsPlayerState extends ConsumerState<LostCoinsPlayer> {
           region: child.region,
           onLeave: _leave,
           onPick: (c) => _update(() => m.pickChoice(c)),
-          onChoose: () => _update(m.confirmChoice),
+          onChoose: () async {
+            final saving = m.picked == Choice.save;
+            if (m.picked != null) {
+              await showWhySheet(
+                context,
+                smart: true,
+                idea: saving ? 'Saving' : 'Spending',
+                why: saving
+                    ? 'Saving means keeping your coins for later. Your coins stay safe and you can use them for something bigger when you are ready.'
+                    : 'Spending means using your coins now on something you want. That is fine, and when you spend, you have fewer coins left, so choose with care.',
+              );
+              if (!mounted) return;
+            }
+            _update(m.confirmChoice);
+          },
         );
       case Phase46.resultSave:
         return ResultSaveView46(

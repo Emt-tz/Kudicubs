@@ -8,7 +8,13 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 /// In-memory repositories so widget tests never touch the network.
 /// Use `await fakeOverrides()` as `ProviderScope(overrides: ...)`.
 
-const sampleChild = Child(id: 'c1', nickname: 'Ama', ageBand: AgeBand.b4_6, region: Region.gh, avatar: 'cub-friend-2');
+const sampleChild = Child(
+  id: 'c1',
+  nickname: 'Ama',
+  ageBand: AgeBand.b4_6,
+  region: Region.gh,
+  avatar: 'cub-friend-2',
+);
 
 class FakeAuth implements AuthRepository {
   @override
@@ -28,8 +34,19 @@ class FakeChildren implements ChildrenRepository {
   @override
   Future<List<Child>> list() async => List.of(items);
   @override
-  Future<Child> add({required String nickname, required AgeBand ageBand, required Region region, required String avatar}) async {
-    final c = Child(id: 'c${items.length + 1}', nickname: nickname, ageBand: ageBand, region: region, avatar: avatar);
+  Future<Child> add({
+    required String nickname,
+    required AgeBand ageBand,
+    required Region region,
+    required String avatar,
+  }) async {
+    final c = Child(
+      id: 'c${items.length + 1}',
+      nickname: nickname,
+      ageBand: ageBand,
+      region: region,
+      avatar: avatar,
+    );
     items.add(c);
     return c;
   }
@@ -45,10 +62,15 @@ class FakeWallet implements WalletRepository {
   @override
   int get pending => 0;
   @override
-  Future<Balances> balances(String childId) async =>
-      log.where((e) => e.childId == childId).fold<Balances>(const Balances(coins: 120, xp: 360), (b, e) => b.apply(e));
+  Future<Balances> balances(String childId) async => log
+      .where((e) => e.childId == childId)
+      .fold<Balances>(
+        const Balances(coins: 120, xp: 360),
+        (b, e) => b.apply(e),
+      );
   @override
-  Future<List<WalletEvent>> events(String childId, {int limit = 200}) async => log.reversed.toList();
+  Future<List<WalletEvent>> events(String childId, {int limit = 200}) async =>
+      log.reversed.toList();
   @override
   Future<({WalletEvent event, bool queued})> addEvent({
     required String childId,
@@ -58,7 +80,14 @@ class FakeWallet implements WalletRepository {
     String? attemptId,
   }) async {
     final e = WalletEvent(
-        id: 'e${log.length}', childId: childId, kind: kind, amount: amount, label: label, attemptId: attemptId, createdAt: DateTime.now());
+      id: 'e${log.length}',
+      childId: childId,
+      kind: kind,
+      amount: amount,
+      label: label,
+      attemptId: attemptId,
+      createdAt: DateTime.now(),
+    );
     log.add(e);
     return (event: e, queued: false);
   }
@@ -80,7 +109,13 @@ class FakeAttempts implements AttemptsRepository {
     required AttemptOutcome outcome,
     DateTime? startedAt,
   }) async {
-    final a = Attempt(id: 'a${log.length}', childId: childId, missionId: missionId, outcome: outcome, startedAt: DateTime.now());
+    final a = Attempt(
+      id: 'a${log.length}',
+      childId: childId,
+      missionId: missionId,
+      outcome: outcome,
+      startedAt: DateTime.now(),
+    );
     log.add(a);
     return (attempt: a, queued: false);
   }
@@ -91,25 +126,40 @@ class FakeAttempts implements AttemptsRepository {
 
 class FakeBadges implements BadgesRepository {
   @override
-  Future<List<Badge>> forChild(String childId) async =>
-      [Badge(id: 'badge.first_coins', title: 'First coins', earnedAt: DateTime(2026)), const Badge(id: 'badge.kind_friend', title: 'Kind friend')];
+  Future<List<Badge>> forChild(String childId) async => [
+    Badge(
+      id: 'badge.first_coins',
+      title: 'First coins',
+      earnedAt: DateTime(2026),
+    ),
+    const Badge(id: 'badge.kind_friend', title: 'Kind friend'),
+  ];
   @override
   Future<void> award(String childId, String badgeId) async {}
 }
 
 class FakeMissions implements MissionsRepository {
   @override
-  Future<List<Mission>> list({AgeBand? band}) async =>
-      [Mission(id: 'm1', ageBand: band ?? AgeBand.b4_6, world: 'market', title: 'The Lost Coins', position: 1)];
+  Future<List<Mission>> list({AgeBand? band}) async => [
+    Mission(
+      id: 'm1',
+      ageBand: band ?? AgeBand.b4_6,
+      world: 'market',
+      title: 'The Lost Coins',
+      position: 1,
+    ),
+  ];
 }
 
 class FakeParent implements ParentRepository {
   @override
-  Future<Parent?> current() async => const Parent(id: 'p1', email: 'parent@example.com', region: Region.gh);
+  Future<Parent?> current() async =>
+      const Parent(id: 'p1', email: 'parent@example.com', region: Region.gh);
   @override
   Future<void> setPin(String pin) async {}
   @override
-  Future<PinResult> verifyPin(String pin) async => pin == '2580' ? PinResult.ok : PinResult.wrong;
+  Future<PinResult> verifyPin(String pin) async =>
+      pin == '2580' ? PinResult.ok : PinResult.wrong;
   @override
   Future<void> setRegion(Region region) async {}
   @override
@@ -121,7 +171,10 @@ class FakeParent implements ParentRepository {
 }
 
 /// Provider overrides with in-memory data; connectivity is fixed to [online].
-Future<List<Override>> fakeOverrides({Map<String, Object> prefs = const {}, bool online = true}) async {
+Future<List<Override>> fakeOverrides({
+  Map<String, Object> prefs = const {},
+  bool online = true,
+}) async {
   SharedPreferences.setMockInitialValues(prefs);
   final p = await SharedPreferences.getInstance();
   return [

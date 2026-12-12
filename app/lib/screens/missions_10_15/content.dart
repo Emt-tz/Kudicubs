@@ -38,12 +38,18 @@ class CoinSplit {
 
   int get total => materials + marketing + wages;
 
-  CoinSplit copyWith({int? materials, int? marketing, int? wages}) =>
-      CoinSplit(materials ?? this.materials, marketing ?? this.marketing, wages ?? this.wages);
+  CoinSplit copyWith({int? materials, int? marketing, int? wages}) => CoinSplit(
+    materials ?? this.materials,
+    marketing ?? this.marketing,
+    wages ?? this.wages,
+  );
 
   @override
   bool operator ==(Object other) =>
-      other is CoinSplit && other.materials == materials && other.marketing == marketing && other.wages == wages;
+      other is CoinSplit &&
+      other.materials == materials &&
+      other.marketing == marketing &&
+      other.wages == wages;
 
   @override
   int get hashCode => Object.hash(materials, marketing, wages);
@@ -114,7 +120,8 @@ abstract final class ClothingBrand {
   static const investorSharePercent = 25;
 
   static const materialsPerItem = 2; // 2 coins of materials make 1 item
-  static const wagesPerThreeItems = 2; // 2 coins of wages let helpers make 3 items
+  static const wagesPerThreeItems =
+      2; // 2 coins of wages let helpers make 3 items
   static const pricePerItem = 6;
   static const baseBuyers = 20; // people who buy with no marketing at all
   static const step = 5; // sliders move in steps of 5 coins
@@ -123,18 +130,24 @@ abstract final class ClothingBrand {
   static const xpReward = 60;
   static const badgeId = 'badge.market_explorer';
 
-  static int capitalFor(Funding f) => f == Funding.savings ? savingsCapital : need;
+  static int capitalFor(Funding f) =>
+      f == Funding.savings ? savingsCapital : need;
 
   /// The loan comes back with extra: 300 -> 360.
   static int loanExtra() => need * loanExtraPercent ~/ 100;
   static int loanRepay() => need + loanExtra();
 
-  static CoinSplit defaultSplit(Funding f) => f == Funding.savings ? const CoinSplit(60, 35, 25) : const CoinSplit(150, 90, 60);
+  static CoinSplit defaultSplit(Funding f) => f == Funding.savings
+      ? const CoinSplit(60, 35, 25)
+      : const CoinSplit(150, 90, 60);
 
   /// A weak plan used by the gallery to show the try-again screen.
   static const demoPoorSplit = CoinSplit(240, 20, 40);
 
-  static int itemsMade(CoinSplit s) => math.min(s.materials ~/ materialsPerItem, (s.wages * 3) ~/ wagesPerThreeItems);
+  static int itemsMade(CoinSplit s) => math.min(
+    s.materials ~/ materialsPerItem,
+    (s.wages * 3) ~/ wagesPerThreeItems,
+  );
 
   static int buyersFor(CoinSplit s) => baseBuyers + (s.marketing * 4) ~/ 5;
 
@@ -148,17 +161,18 @@ abstract final class ClothingBrand {
     final beforeFinancing = sales - spent;
     final financing = switch (funding) {
       Funding.loan => loanExtra(),
-      Funding.investor => beforeFinancing > 0 ? beforeFinancing * investorSharePercent ~/ 100 : 0,
+      Funding.investor =>
+        beforeFinancing > 0 ? beforeFinancing * investorSharePercent ~/ 100 : 0,
       Funding.savings => 0,
     };
     final net = beforeFinancing - financing;
     final diagnosis = net > 0
         ? ClothingDiagnosis.balanced
         : sold < made
-            ? ClothingDiagnosis.fewBuyers
-            : (made < buyers || financing == 0)
-                ? ClothingDiagnosis.fewItems
-                : ClothingDiagnosis.costOfMoney;
+        ? ClothingDiagnosis.fewBuyers
+        : (made < buyers || financing == 0)
+        ? ClothingDiagnosis.fewItems
+        : ClothingDiagnosis.costOfMoney;
     return ClothingResult(
       funding: funding,
       split: split,
@@ -191,8 +205,11 @@ class HustlePlan {
 
   int get totalCost => cost * items;
 
-  HustlePlan copyWith({int? cost, int? price, int? items}) =>
-      HustlePlan(cost: cost ?? this.cost, price: price ?? this.price, items: items ?? this.items).normalized();
+  HustlePlan copyWith({int? cost, int? price, int? items}) => HustlePlan(
+    cost: cost ?? this.cost,
+    price: price ?? this.price,
+    items: items ?? this.items,
+  ).normalized();
 
   /// Keeps the plan inside the budget and the slider ranges.
   HustlePlan normalized() {
@@ -203,7 +220,11 @@ class HustlePlan {
   }
 
   @override
-  bool operator ==(Object other) => other is HustlePlan && other.cost == cost && other.price == price && other.items == items;
+  bool operator ==(Object other) =>
+      other is HustlePlan &&
+      other.cost == cost &&
+      other.price == price &&
+      other.items == items;
 
   @override
   int get hashCode => Object.hash(cost, price, items);
@@ -242,7 +263,12 @@ class HustleResult {
 
 /// One run of the sale, kept so the summary can compare tries.
 class HustleTry {
-  const HustleTry({required this.price, required this.items, required this.sold, required this.profit});
+  const HustleTry({
+    required this.price,
+    required this.items,
+    required this.sold,
+    required this.profit,
+  });
 
   final int price;
   final int items;
@@ -285,7 +311,8 @@ abstract final class SideHustle {
 
   /// Buyers at [price] when each item costs [cost] to make. Better items (higher
   /// cost) draw a few more buyers: +4% per coin above 8, -4% below.
-  static int buyers(int price, int cost) => (baseBuyers(price) * (100 + (cost - 8) * 4) / 100).round();
+  static int buyers(int price, int cost) =>
+      (baseBuyers(price) * (100 + (cost - 8) * 4) / 100).round();
 
   static HustleResult run(HustlePlan raw) {
     final plan = raw.normalized();
@@ -306,7 +333,9 @@ abstract final class SideHustle {
   /// lowest such price when several tie.
   static int bestPrice(int cost, int items) {
     var best = minPrice;
-    var bestProfit = run(HustlePlan(cost: cost, price: minPrice, items: items)).profit;
+    var bestProfit = run(
+      HustlePlan(cost: cost, price: minPrice, items: items),
+    ).profit;
     for (var p = minPrice + 1; p <= maxPrice; p++) {
       final profit = run(HustlePlan(cost: cost, price: p, items: items)).profit;
       if (profit > bestProfit) {

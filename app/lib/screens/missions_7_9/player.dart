@@ -16,6 +16,7 @@ import '../../core/widgets/widgets.dart';
 import '../home/reward_coordinator.dart';
 import '../missions_4_6/common.dart';
 import '../missions_4_6/saver.dart';
+import '../missions_story/why_sheet.dart';
 import 'content.dart';
 import 'logic.dart';
 import 'views.dart';
@@ -81,8 +82,20 @@ class _PartyPlayerState extends ConsumerState<PartyPlayer> {
     goHome(context);
   }
 
-  void _confirm() {
+  Future<void> _confirm() async {
     final m = _m!;
+    if (m.phase == Phase79.decision && m.selected.isNotEmpty) {
+      final within = m.withinBudget;
+      await showWhySheet(
+        context,
+        smart: within,
+        idea: 'Budgeting',
+        why: within
+            ? 'You added up what everything costs and stayed inside your budget. Planning first means you never run out of money halfway through, and you can even keep a little for later.'
+            : 'Your party costs more than your budget. A budget is the money you have to spend, so when the total goes over it, you swap or drop something. That is a smart thing to catch before you pay.',
+      );
+      if (!mounted) return;
+    }
     setState(() {
       final ok = m.confirm();
       // A try that went over budget is logged as `retry`: no coins, XP or badges are touched.

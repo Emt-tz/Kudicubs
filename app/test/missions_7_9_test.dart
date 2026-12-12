@@ -111,6 +111,15 @@ Future<void> mount(
   await tester.pump();
 }
 
+/// Closes the explanation pop-up that follows a money choice.
+Future<void> dismissWhy(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: 500));
+  expect(find.byKey(const Key('story-why')), findsOneWidget);
+  await tester.tap(find.text('Continue'));
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.pump(const Duration(seconds: 1));
+}
+
 Future<void> tapText(WidgetTester tester, String text) async {
   await tester.ensureVisible(find.text(text));
   await tester.tap(find.text(text));
@@ -134,6 +143,7 @@ Future<void> overBudget(WidgetTester tester) async {
     await tapKey(tester, 'item-${i.id}');
   }
   await tapText(tester, 'Confirm my party');
+  await dismissWhy(tester);
 }
 
 void main() {
@@ -234,6 +244,7 @@ void main() {
         expect(find.byKey(const Key('screen-app-10-band-7-9')), findsOneWidget);
         await tapKey(tester, 'item-speaker'); // swap the speaker out
         await tapText(tester, 'Confirm my party');
+        await dismissWhy(tester);
         expect(
           find.byKey(const Key('screen-ms-11-7-9-result-success')),
           findsOneWidget,
@@ -325,6 +336,7 @@ void main() {
           await tapKey(tester, 'item-$id');
         }
         await tapText(tester, 'Confirm my party');
+        await dismissWhy(tester);
         await tapText(tester, 'Continue');
         await tapText(tester, 'Collect my reward');
         await tester.pump();
@@ -369,6 +381,7 @@ void main() {
         await tapText(tester, 'Start planning');
         await tapKey(tester, 'item-cake');
         await tapText(tester, 'Confirm my party');
+        await dismissWhy(tester);
         await tapText(tester, 'Continue');
         await tapText(tester, 'Collect my reward');
         await tester.pump();
