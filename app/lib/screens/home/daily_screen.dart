@@ -21,7 +21,12 @@ Future<bool> claimDailyBonus(WidgetRef ref, String childId) async {
     final repo = ref.read(walletRepositoryProvider);
     final events = await repo.events(childId);
     if (dailyClaimedToday(events, DateTime.now())) return false;
-    await repo.addEvent(childId: childId, kind: WalletKind.daily, amount: dailyBonusCoins, label: 'Market day');
+    await repo.addEvent(
+      childId: childId,
+      kind: WalletKind.daily,
+      amount: dailyBonusCoins,
+      label: 'Market day',
+    );
     ref.invalidate(balancesProvider(childId));
     ref.invalidate(walletEventsProvider(childId));
     return true;
@@ -35,7 +40,12 @@ Future<bool> claimDailyBonus(WidgetRef ref, String childId) async {
 /// Daily challenge: in progress (hm-06) or complete (hm-07), from the real attempts.
 /// [forceComplete] lets the gallery open the complete design directly.
 class DailyScreen extends ConsumerWidget {
-  const DailyScreen({super.key, required this.screenKey, this.forced = ScreenState.normal, this.forceComplete = false});
+  const DailyScreen({
+    super.key,
+    required this.screenKey,
+    this.forced = ScreenState.normal,
+    this.forceComplete = false,
+  });
 
   final Key screenKey;
   final ScreenState forced;
@@ -45,44 +55,79 @@ class DailyScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final child = ref.watch(currentChildProvider).value;
     if (forced == ScreenState.loading) {
-      return Scaffold(key: screenKey, backgroundColor: Kc.cream, body: const SafeArea(child: LoadingView(message: 'Getting things ready...')));
+      return Scaffold(
+        key: screenKey,
+        backgroundColor: Kc.cream,
+        body: const SafeArea(
+          child: LoadingView(message: 'Getting things ready...'),
+        ),
+      );
     }
     if (forced == ScreenState.error) {
       return Scaffold(
         key: screenKey,
         backgroundColor: Kc.cream,
-        body: SafeArea(child: ErrorView(message: "Do not worry, your coins are safe. Let's try again.", onRetry: () => context.go('/home'))),
+        body: SafeArea(
+          child: ErrorView(
+            message: "Do not worry, your coins are safe. Let's try again.",
+            onRetry: () => context.go('/home'),
+          ),
+        ),
       );
     }
     if (child == null) {
       return Scaffold(
         key: screenKey,
         backgroundColor: Kc.cream,
-        body: SafeArea(child: EmptyView(title: 'Welcome!', actionLabel: "Let's go", onAction: () => context.go('/welcome'))),
+        body: SafeArea(
+          child: EmptyView(
+            title: 'Welcome!',
+            actionLabel: "Let's go",
+            onAction: () => context.go('/welcome'),
+          ),
+        ),
       );
     }
     final attempts = ref.watch(attemptsProvider(child.id));
-    final missions = ref.watch(missionsProvider(child.ageBand)).value ?? const <Mission>[];
+    final missions =
+        ref.watch(missionsProvider(child.ageBand)).value ?? const <Mission>[];
     if (attempts.isLoading && !attempts.hasValue) {
-      return Scaffold(key: screenKey, backgroundColor: Kc.cream, body: const SafeArea(child: LoadingView(message: 'Getting things ready...')));
+      return Scaffold(
+        key: screenKey,
+        backgroundColor: Kc.cream,
+        body: const SafeArea(
+          child: LoadingView(message: 'Getting things ready...'),
+        ),
+      );
     }
     if (attempts.hasError && !attempts.hasValue) {
       return Scaffold(
         key: screenKey,
         backgroundColor: Kc.cream,
-        body: SafeArea(child: ErrorView(onRetry: () => ref.invalidate(attemptsProvider(child.id)))),
+        body: SafeArea(
+          child: ErrorView(
+            onRetry: () => ref.invalidate(attemptsProvider(child.id)),
+          ),
+        ),
       );
     }
     final list = attempts.value ?? const <Attempt>[];
     final doneIds = missionsDoneToday(list, DateTime.now());
     if (doneIds.length >= dailyGoal || forceComplete) {
-      return _Complete(screenKey: screenKey, childId: child.id, claim: !forceComplete || doneIds.length >= dailyGoal);
+      return _Complete(
+        screenKey: screenKey,
+        childId: child.id,
+        claim: !forceComplete || doneIds.length >= dailyGoal,
+      );
     }
     final titles = {for (final m in missions) m.id: m.title};
-    final upcoming = [for (final m in missions) if (!doneIds.contains(m.id)) m.title];
-    final rows = <(String, bool)>[
-      for (final id in doneIds) (titles[id] ?? 'Mission', true),
-      for (final t in upcoming.take(dailyGoal - doneIds.length)) (t, false),
+    final rows = <(String, bool, Mission?)>[
+      for (final id in doneIds) (titles[id] ?? 'Mission', true, null),
+      for (final m
+          in missions
+              .where((m) => !doneIds.contains(m.id))
+              .take(dailyGoal - doneIds.length))
+        (m.title, false, m),
     ];
     final left = dailyGoal - doneIds.length;
     return ScreenScaffold(
@@ -96,42 +141,87 @@ class DailyScreen extends ConsumerWidget {
           label: 'Play the next one',
           onPressed: () {
             // A mission not yet finished today; when all are, the first one again.
-            final fresh = [for (final m in missions) if (!doneIds.contains(m.id)) m];
-            final pick = fresh.isNotEmpty ? fresh.first : (missions.isNotEmpty ? missions.first : null);
-            context.push(pick == null ? '/mission/${missionRouteFor(child.ageBand)}' : routeForMission(pick.id, pick.ageBand));
+            final fresh = [
+              for (final m in missions)
+                if (!doneIds.contains(m.id)) m,
+            ];
+            final pick = fresh.isNotEmpty
+                ? fresh.first
+                : (missions.isNotEmpty ? missions.first : null);
+            context.push(
+              pick == null
+                  ? '/mission/${missionRouteFor(child.ageBand)}'
+                  : routeForMission(pick.id, pick.ageBand),
+            );
           },
         ),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('${doneIds.length} of $dailyGoal missions done!', style: KcText.displayL),
-        const SizedBox(height: Kc.s1),
-        Text(left == 1 ? 'One more for $dailyBonusCoins bonus coins' : '$left more for $dailyBonusCoins bonus coins', style: KcText.bodyChild),
-        const SizedBox(height: Kc.s5),
-        for (final r in rows)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Kc.s3),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 64),
-              padding: const EdgeInsets.symmetric(horizontal: Kc.s4),
-              decoration: BoxDecoration(
-                color: r.$2 ? Kc.softGold : Kc.white,
-                borderRadius: BorderRadius.circular(Kc.rMd),
-                border: Border.all(color: Kc.brown, width: Kc.border),
-              ),
-              child: Row(children: [
-                Icon(r.$2 ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: r.$2 ? Kc.success : Kc.brown60),
-                const SizedBox(width: Kc.s3),
-                Expanded(child: Text(r.$1, style: KcText.buttonSmall)),
-              ]),
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${doneIds.length} of $dailyGoal missions done!',
+            style: KcText.displayL,
           ),
-      ]),
+          const SizedBox(height: Kc.s1),
+          Text(
+            left == 1
+                ? 'One more for $dailyBonusCoins bonus coins'
+                : '$left more for $dailyBonusCoins bonus coins',
+            style: KcText.bodyChild,
+          ),
+          const SizedBox(height: Kc.s5),
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Kc.s3),
+              child: InkWell(
+                key: r.$3 == null ? null : Key('market-row-${r.$3!.id}'),
+                borderRadius: BorderRadius.circular(Kc.rMd),
+                onTap: r.$3 == null
+                    ? null
+                    : () => context.push(
+                        routeForMission(r.$3!.id, r.$3!.ageBand),
+                      ),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 64),
+                  padding: const EdgeInsets.symmetric(horizontal: Kc.s4),
+                  decoration: BoxDecoration(
+                    color: r.$2 ? Kc.softGold : Kc.white,
+                    borderRadius: BorderRadius.circular(Kc.rMd),
+                    border: Border.all(color: Kc.brown, width: Kc.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        r.$2
+                            ? Icons.check_circle_rounded
+                            : Icons.radio_button_unchecked_rounded,
+                        color: r.$2 ? Kc.success : Kc.brown60,
+                      ),
+                      const SizedBox(width: Kc.s3),
+                      Expanded(child: Text(r.$1, style: KcText.buttonSmall)),
+                      if (r.$3 != null)
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: Kc.brown60,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
 
 class _Complete extends ConsumerStatefulWidget {
-  const _Complete({required this.screenKey, required this.childId, required this.claim});
+  const _Complete({
+    required this.screenKey,
+    required this.childId,
+    required this.claim,
+  });
   final Key screenKey;
   final String childId;
   final bool claim;
@@ -144,28 +234,50 @@ class _CompleteState extends ConsumerState<_Complete> {
   @override
   void initState() {
     super.initState();
-    if (widget.claim) Future.microtask(() => claimDailyBonus(ref, widget.childId));
+    if (widget.claim)
+      Future.microtask(() => claimDailyBonus(ref, widget.childId));
   }
 
   @override
   Widget build(BuildContext context) => ScreenScaffold(
-        key: widget.screenKey,
-        background: Kc.yellow,
-        celebrate: true,
-        bottom: Padding(
-          padding: const EdgeInsets.only(bottom: Kc.s5),
-          child: PrimaryButton(label: 'Continue', onPressed: () => context.go('/home')),
+    key: widget.screenKey,
+    background: Kc.yellow,
+    celebrate: true,
+    bottom: Padding(
+      padding: const EdgeInsets.only(bottom: Kc.s5),
+      child: PrimaryButton(
+        label: 'Continue',
+        onPressed: () => context.go('/home'),
+      ),
+    ),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const KudiImage(KudiPose.celebrate, width: 200),
+        const SizedBox(height: Kc.s3),
+        Text(
+          'Market day complete',
+          style: KcText.displayL,
+          textAlign: TextAlign.center,
         ),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          const KudiImage(KudiPose.celebrate, width: 200),
-          const SizedBox(height: Kc.s3),
-          Text('Market day complete', style: KcText.displayL, textAlign: TextAlign.center),
-          const SizedBox(height: Kc.s1),
-          Text('$dailyGoal of $dailyGoal done. Roar!', style: KcText.title, textAlign: TextAlign.center),
-          const SizedBox(height: Kc.s4),
-          PopIn(delay: const Duration(milliseconds: 500), child: Text('+$dailyBonusCoins coins', style: KcText.displayXl)),
-          const SizedBox(height: Kc.s2),
-          Text('A new Market day starts tomorrow.', style: KcText.bodyChild, textAlign: TextAlign.center),
-        ]),
-      );
+        const SizedBox(height: Kc.s1),
+        Text(
+          '$dailyGoal of $dailyGoal done. Roar!',
+          style: KcText.title,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: Kc.s4),
+        PopIn(
+          delay: const Duration(milliseconds: 500),
+          child: Text('+$dailyBonusCoins coins', style: KcText.displayXl),
+        ),
+        const SizedBox(height: Kc.s2),
+        Text(
+          'A new Market day starts tomorrow.',
+          style: KcText.bodyChild,
+          textAlign: TextAlign.center,
+        ),
+      ],
+    ),
+  );
 }
