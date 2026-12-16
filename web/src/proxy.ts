@@ -2,10 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
 import { PUBLIC_DASHBOARD_PATHS, PUBLIC_TEAM_PATHS } from "@/lib/auth/types";
+import { PUBLIC_SCHOOL_PATHS } from "@/lib/school/paths";
 
 /*
  * Next.js 16 "proxy" (formerly middleware). It refreshes the Supabase session cookie and gives an
- * optimistic gate for /dashboard/** (parents) and /team/** (staff). The layouts re-check with
+ * optimistic gate for /dashboard/** (parents), /team/** (staff) and /school/** (school staff). The layouts re-check with
  * requireParent()/requireStaff(), and the database enforces the real access rules with RLS.
  */
 export async function proxy(request: NextRequest) {
@@ -30,7 +31,8 @@ export async function proxy(request: NextRequest) {
   };
 
   const isTeam = path === "/team" || path.startsWith("/team/");
-  const publicPaths: readonly string[] = isTeam ? PUBLIC_TEAM_PATHS : PUBLIC_DASHBOARD_PATHS;
+  const isSchool = path === "/school" || path.startsWith("/school/");
+  const publicPaths: readonly string[] = isSchool ? PUBLIC_SCHOOL_PATHS : isTeam ? PUBLIC_TEAM_PATHS : PUBLIC_DASHBOARD_PATHS;
   if (publicPaths.includes(path)) {
     // Still run getUser so an expired session cookie gets refreshed/cleared.
     await supabase.auth.getUser();
@@ -38,7 +40,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const { data } = await supabase.auth.getUser();
-  if (!data.user) return redirectTo(isTeam ? "/team/signin" : "/dashboard/signin");
+  if (!data.user) return redirectTo(isSchool ? "/school/signin" : isTeam ? "/team/signin" : "/dashboard/signin");
 
   if (isTeam) {
     const { data: staff } = await supabase
@@ -48,9 +50,13 @@ export async function proxy(request: NextRequest) {
       .maybeSingle();
     if (!staff) return redirectTo("/team/no-access");
   }
+  if (isSchool) {
+    const { data: member } = await supabase.from("school_staff").select("user_id").eq("user_id", data.user.id).limit(1);
+    if (!member?.length) return redirectTo("/school/no-access");
+  }
   return response;
 }
 
 export const config = {
-  matcher: ["/dashboard", "/dashboard/:path*", "/team", "/team/:path*"],
+  matcher: ["/dashboard", "/dashboard/:path*", "/team", "/team/:path*", "/school", "/school/:path*"],
 };

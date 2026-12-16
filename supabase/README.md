@@ -9,6 +9,7 @@ scripts/dev-up.sh                          # start stack if needed, db reset, se
 cd scripts && npm ci                       # first time only
 node seed.mjs                              # re-seed (idempotent)
 node seed.mjs --reset                      # wipe seed users and data, then seed
+node seed-school.mjs                       # sample schools, classes and school staff (run after seed.mjs)
 node --test access-tests.mjs               # RLS / RPC access tests (re-seeds first)
 npm run audit                              # npm audit, must be clean
 ```
