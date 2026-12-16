@@ -36,6 +36,14 @@ export function DashboardNav({ childProfiles }: { childProfiles: { id: string; n
         <IconBadge />
         Badges
       </NavLink>
+      <NavLink href={`${base}/savings`} className="nav-link">
+        <IconCalendar />
+        Savings
+      </NavLink>
+      <NavLink href={`${base}/learn`} className="nav-link">
+        <IconChild />
+        Learn at home
+      </NavLink>
       <div className="nav-heading">Family</div>
       <NavLink href="/dashboard/settings" className="nav-link">
         <IconSettings />

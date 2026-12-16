@@ -74,13 +74,25 @@ test.describe("Parent Dashboard part A", () => {
     await expect(page.locator(".da-badge")).toHaveCount(3);
   });
 
+  test("savings and learn-at-home pages show the child's jar and an age-fit family activity", async ({ page }) => {
+    const kids = await sampleKids(page);
+    const ama = kids.Ama.id;
+    await page.goto(`/dashboard/children/${ama}/savings`);
+    await expect(page.getByRole("heading", { level: 1, name: "Savings" })).toBeVisible();
+    await expect(page.locator(".da-kpi").filter({ hasText: "In the jar" }).locator(".da-kpi-value")).toHaveText("GH₵40");
+    await expect(page.getByText("not real money or a bank balance")).toBeVisible();
+    await page.goto(`/dashboard/children/${ama}/learn`);
+    await expect(page.getByRole("heading", { level: 1, name: "Learn at home" })).toBeVisible();
+    await expect(page.getByText("Needs and wants hunt")).toBeVisible();
+  });
+
   test("another family's parent cannot open a child page (404)", async ({ page, browser }) => {
     const kids = await sampleKids(page);
     const other = await browser.newContext();
     const page2 = await other.newPage();
     try {
       await signInAs(page2, PARENT2_EMAIL, "dashboard");
-      for (const tail of ["", "/skills", "/activity", "/badges"]) {
+      for (const tail of ["", "/skills", "/activity", "/badges", "/savings", "/learn"]) {
         const res = await page2.goto(`/dashboard/children/${kids.Ama.id}${tail}`);
         expect(res?.status(), `child page${tail || " (overview)"}`).toBe(404);
         await expect(page2.getByText("Ama", { exact: true })).toHaveCount(0);
