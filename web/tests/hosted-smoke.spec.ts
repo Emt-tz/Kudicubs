@@ -42,7 +42,7 @@ test.describe("sign-in guards", () => {
     const code = await getMailCode(PARENT_EMAIL, { since, timeoutMs: 25_000 });
     // Over plain http the remembered-email cookie may not be kept, so the form asks for the email again.
     const emailBox = page.getByRole("textbox", { name: "Parent email" });
-    if (!(await emailBox.inputValue())) await emailBox.fill(PARENT_EMAIL);
+    if ((await emailBox.count()) > 0 && !(await emailBox.inputValue())) await emailBox.fill(PARENT_EMAIL);
     await page.getByRole("textbox", { name: "6-digit code" }).fill(code);
     await page.getByRole("button", { name: /verify|sign in|continue/i }).first().click().catch(() => {});
     await expect(page).toHaveURL(/\/dashboard(?!\/(signin|code))/, { timeout: 20_000 });

@@ -31,7 +31,7 @@ test.describe("Team Console as staff (admin)", () => {
     const { data: kid } = await supabase.from("child_profiles").select("parent_id").eq("nickname", "Ama").limit(1).single();
     await page.goto(`/team/families/${kid!.parent_id}`);
     await expect(page.getByRole("heading", { name: /Family of / })).toBeVisible();
-    await expect(page.getByRole("cell", { name: "Ama", exact: true })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Ama", exact: true }).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Recent attempts" })).toBeVisible();
     await expect(page.locator("body")).not.toContainText(/pin_hash|\$2[aby]\$/);
     // An unknown family is the designed not-found page.
