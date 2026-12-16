@@ -23,7 +23,7 @@ export function SiteHeader() {
     <header className="site-header">
       <div className="container">
         <Link href="/" className="site-brand" aria-label="KudiCubs home">
-          <Image src="/brand/logo-on-white.svg" alt="KudiCubs" width={160} height={44} unoptimized priority />
+          <Image src="/brand/lion-logo-on-white.svg" alt="KudiCubs" width={56} height={56} unoptimized priority />
         </Link>
         <nav className="site-nav" aria-label="Main">
           {SITE_NAV.map((l) => (

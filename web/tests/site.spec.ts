@@ -24,7 +24,7 @@ test.describe("navigation", () => {
     expect(res?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1, name: "Kudi cannot find that page" })).toBeVisible();
     await page.getByRole("link", { name: "Back to home" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Play. Earn. Roar!" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Play, learn and grow your money skills." })).toBeVisible();
   });
 
   test("privacy has a children's privacy section reachable from the footer", async ({ page }) => {
