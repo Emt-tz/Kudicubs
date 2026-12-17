@@ -8,7 +8,8 @@ import { requireSchoolStaff } from "@/lib/school/session";
 import { loadSchoolData } from "../../../_lib/data";
 import { BAND_LABEL, UUID_RE, maskedName, relativeDay, type SP } from "../../../_lib/format";
 import { PrintButton } from "../../../_lib/PrintButton";
-import { BackLink, EmptyPanel, ErrorPanel, Meter, PageHead, Stat, StatusChip, demoView } from "../../../_lib/ui";
+import { ConsentButton } from "../../../_lib/ConsentButton";
+import { BackLink, EmptyPanel, ErrorPanel, Flash, Meter, PageHead, Stat, StatusChip, demoView } from "../../../_lib/ui";
 
 export const metadata: Metadata = { title: "Class profile" };
 
@@ -35,8 +36,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <>
       <BackLink href="/school/classes">All classes</BackLink>
       <PageHead title={cls.class_name} intro={`${cls.year_group ?? "No year group"} · ${cls.teacher_names ? `Teacher: ${cls.teacher_names}` : "No teacher assigned"}`} actions={<PrintButton>Print</PrintButton>} />
+      <Flash sp={sp} />
       <section className="grid" aria-label="Class totals">
-        <Stat n={cls.learners} label="Learners" note={cls.enrolled > cls.learners ? `${cls.enrolled - cls.learners} awaiting consent` : undefined} />
+        <Stat n={cls.learners} label="Learners" note={roster.some((r) => !r.has_consent) ? `${roster.filter((r) => !r.has_consent).length} awaiting guardian consent` : undefined} />
         <Stat n={pct(cls.learners ? cls.active_learners / cls.learners : null)} label="Participation this week" note={`${cls.active_learners} of ${cls.learners} active`} />
         <Stat n={cls.missions_completed} label="Missions completed" />
         <Stat n={cls.retries} label="Retries" />
@@ -71,7 +73,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                   <tr key={r.child_id}>
                     <td>{r.consented ? <Link href={`/school/learners/${r.child_id}`} style={{ fontWeight: 800 }}>{r.nickname}</Link> : <span className="muted">{maskedName(r.child_id)}</span>}</td>
                     <td>{r.age_band ? BAND_LABEL[r.age_band] : "—"}</td>
-                    <td>{r.consented ? <StatusChip tone={r.active ? "ok" : "quiet"}>{r.active ? "Active" : "Not active this week"}</StatusChip> : <StatusChip tone="off">Awaiting consent</StatusChip>}</td>
+                    <td>{r.has_consent ? <StatusChip tone={r.active ? "ok" : "quiet"}>{r.active ? "Active" : "Not active this week"}</StatusChip> : <><StatusChip tone="off">Awaiting consent</StatusChip>{session.role === "admin" ? <ConsentButton schoolId={session.schoolId} childId={r.child_id} back={`/school/classes/${id}`} /> : null}</>}</td>
                     <td>{r.consented ? relativeDay(r.last_active) : "—"}</td>
                     <td className="num">{r.consented ? r.missions_completed : "—"}</td>
                   </tr>

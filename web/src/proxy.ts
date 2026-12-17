@@ -51,8 +51,11 @@ export async function proxy(request: NextRequest) {
     if (!staff) return redirectTo("/team/no-access");
   }
   if (isSchool) {
+    // a person invited by e-mail becomes staff on their first visit; KudiCubs admin has no school row but may enter
+    await supabase.rpc("school_claim_invites");
     const { data: member } = await supabase.from("school_staff").select("user_id").eq("user_id", data.user.id).limit(1);
-    if (!member?.length) return redirectTo("/school/no-access");
+    const { data: platform } = await supabase.rpc("is_platform_admin");
+    if (!member?.length && platform !== true) return redirectTo("/school/no-access");
   }
   return response;
 }

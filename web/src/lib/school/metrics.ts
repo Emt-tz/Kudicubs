@@ -1,11 +1,4 @@
-import {
-  ATTENTION_MAX_RETRY_RATE,
-  ATTENTION_MIN_ATTEMPTS,
-  ATTENTION_MIN_PARTICIPATION,
-  ATTENTION_MIN_STRAND_PROGRESS,
-  CHALLENGE_MIN_ATTEMPTS,
-  CHALLENGE_MIN_STRUGGLE_RATE,
-} from "./thresholds";
+import { DEFAULT_THRESHOLDS, type Thresholds } from "./thresholds";
 import { MISSION_STRAND, STRANDS, strandTitle, type StrandId } from "./strands";
 
 // Pure functions over the rows the school_* database functions return. No I/O, easy to test.
@@ -17,7 +10,10 @@ export type RosterRow = {
   class_id: string;
   class_name: string;
   enrolled_at: string;
+  /** counted in lists and figures: consent on record, or the group shows learners still awaiting consent */
   consented: boolean;
+  /** the guardian's consent is actually on record */
+  has_consent: boolean;
   last_active: string | null;
   attempts: number;
   missions_started: number;
@@ -92,19 +88,19 @@ export function strandProgress(missions: MissionInfo[], activity: ActivityRow[],
 
 export type Attention = { classId: string; className: string; reasons: string[] };
 
-/** Classes with low participation, a weak strand or many retries (thresholds in thresholds.ts). */
-export function classesNeedingAttention(classes: ClassSummary[], missions: MissionInfo[], activity: ActivityRow[], roster: RosterRow[]): Attention[] {
+/** Classes with low participation, a weak strand or many retries (limits come from the school's thresholds). */
+export function classesNeedingAttention(classes: ClassSummary[], missions: MissionInfo[], activity: ActivityRow[], roster: RosterRow[], t: Thresholds = DEFAULT_THRESHOLDS): Attention[] {
   const out: Attention[] = [];
   for (const c of classes) {
     if (c.learners === 0) continue;
     const reasons: string[] = [];
-    if (c.active_learners / c.learners < ATTENTION_MIN_PARTICIPATION) reasons.push("Mission participation");
-    if (c.attempts >= ATTENTION_MIN_ATTEMPTS) {
+    if (c.active_learners / c.learners < t.attentionMinParticipation) reasons.push("Mission participation");
+    if (c.attempts >= t.attentionMinAttempts) {
       const weakest = strandProgress(missions, activity, roster, c.class_id)
         .filter((s) => s.progress !== null && s.attempts > 0)
         .sort((a, b) => (a.progress as number) - (b.progress as number))[0];
-      if (weakest && (weakest.progress as number) < ATTENTION_MIN_STRAND_PROGRESS) reasons.push(weakest.title);
-      if (c.retries / c.attempts > ATTENTION_MAX_RETRY_RATE) reasons.push("Many retries");
+      if (weakest && (weakest.progress as number) < t.attentionMinStrandProgress) reasons.push(weakest.title);
+      if (c.retries / c.attempts > t.attentionMaxRetryRate) reasons.push("Many retries");
     }
     if (reasons.length) out.push({ classId: c.class_id, className: c.class_name, reasons });
   }
@@ -122,7 +118,7 @@ export type ChallengePoint = {
 };
 
 /** Missions where many attempts ended in a retry or an early exit. */
-export function challengePoints(missions: MissionInfo[], activity: ActivityRow[]): ChallengePoint[] {
+export function challengePoints(missions: MissionInfo[], activity: ActivityRow[], t: Thresholds = DEFAULT_THRESHOLDS): ChallengePoint[] {
   const byMission = new Map<string, { attempts: number; retries: number; left: number }>();
   for (const a of activity) {
     const m = byMission.get(a.mission_id) ?? { attempts: 0, retries: 0, left: 0 };
@@ -133,9 +129,9 @@ export function challengePoints(missions: MissionInfo[], activity: ActivityRow[]
   }
   const out: ChallengePoint[] = [];
   for (const [id, m] of byMission) {
-    if (m.attempts < CHALLENGE_MIN_ATTEMPTS) continue;
+    if (m.attempts < t.challengeMinAttempts) continue;
     const rate = (m.retries + m.left) / m.attempts;
-    if (rate < CHALLENGE_MIN_STRUGGLE_RATE) continue;
+    if (rate < t.challengeMinStruggleRate) continue;
     const info = missions.find((x) => x.id === id);
     const strand = MISSION_STRAND[id];
     out.push({ missionId: id, title: info?.title ?? id, strand: strand ? strandTitle(strand) : "Not mapped", attempts: m.attempts, retries: m.retries, leftEarly: m.left, struggleRate: rate });

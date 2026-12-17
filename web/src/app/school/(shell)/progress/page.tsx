@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDemoState } from "@/lib/demo-state";
-import { ATTENTION_MIN_STRAND_PROGRESS } from "@/lib/school/thresholds";
 import { pct, strandProgress } from "@/lib/school/metrics";
 import { MISSION_STRAND, STRANDS } from "@/lib/school/strands";
 import { requireSchoolStaff } from "@/lib/school/session";
@@ -23,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
 
   const overall = strandProgress(data.missions, data.activity, data.roster);
   const perClass = data.classes.map((c) => ({ c, strands: strandProgress(data.missions, data.activity, data.roster, c.class_id) }));
-  const support = overall.filter((s) => s.progress !== null && s.progress < ATTENTION_MIN_STRAND_PROGRESS);
+  const support = overall.filter((s) => s.progress !== null && s.progress < session.thresholds.attentionMinStrandProgress);
 
   return (
     <>

@@ -17,13 +17,14 @@ const NAV = [
   { href: "/school/resources", label: "Teacher Resources", icon: <IconContent /> },
   { href: "/school/reports", label: "Reports", icon: <IconCalendar /> },
   { href: "/school/settings", label: "School Settings", icon: <IconSettings />, adminOnly: true },
+  { href: "/school/schools", label: "Schools", icon: <IconFamilies />, platformOnly: true },
 ] as const;
 
 const ROLE_LABEL = { admin: "School admin", teacher: "Teacher" } as const;
 
 /** School portal shell: same frame and styles as the Team Console, school navigation, role shown in the top bar. */
 export function SchoolShell({ session, children }: { session: SchoolSession; children: ReactNode }) {
-  const items = NAV.filter((n) => !("adminOnly" in n) || session.role === "admin");
+  const items = NAV.filter((n) => (!("adminOnly" in n) || session.role === "admin") && (!("platformOnly" in n) || session.isPlatform));
   return (
     <div className="app-shell">
       <a href="#main" className="skip-link">
@@ -62,7 +63,7 @@ export function SchoolShell({ session, children }: { session: SchoolSession; chi
         <header className="app-topbar">
           <Breadcrumb root="School portal" items={items.map((n) => ({ href: n.href, label: n.label }))} />
           <div className="grow" />
-          <span className="pill">Role: {ROLE_LABEL[session.role]}</span>
+          <span className="pill">Role: {session.isPlatform ? "KudiCubs admin" : ROLE_LABEL[session.role]}</span>
           <div className="avatar avatar-dark" aria-hidden="true" title={session.email}>
             {initials(session.email)}
           </div>

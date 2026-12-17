@@ -8,7 +8,7 @@ const missions: MissionInfo[] = [
   { id: "m_7_9_birthday_party", age_band: "b7_9", title: "Birthday Party Budget", world: "w", position: 1 },
   { id: "m_7_9_lemonade", age_band: "b7_9", title: "The Lemonade Challenge", world: "w", position: 2 },
 ];
-const learner = (id: string, cls: string, extra: Partial<RosterRow> = {}): RosterRow => ({ child_id: id, nickname: id, age_band: "b7_9", class_id: cls, class_name: cls, enrolled_at: "", consented: true, last_active: null, attempts: 0, missions_started: 0, missions_completed: 0, retries: 0, active: false, ...extra });
+const learner = (id: string, cls: string, extra: Partial<RosterRow> = {}): RosterRow => ({ child_id: id, nickname: id, age_band: "b7_9", class_id: cls, class_name: cls, enrolled_at: "", consented: true, has_consent: true, last_active: null, attempts: 0, missions_started: 0, missions_completed: 0, retries: 0, active: false, ...extra });
 const act = (cls: string, mission: string, p: Partial<ActivityRow> = {}): ActivityRow => ({ class_id: cls, mission_id: mission, learners_started: 0, learners_completed: 0, attempts: 0, completions: 0, retries: 0, left_early: 0, last_started: null, ...p });
 const cls = (id: string, p: Partial<ClassSummary> = {}): ClassSummary => ({ class_id: id, class_name: id, year_group: null, enrolled: 2, learners: 2, active_learners: 2, missions_completed: 0, attempts: 0, retries: 0, last_active: null, teacher_names: null, ...p });
 
@@ -18,7 +18,7 @@ test("every mapped mission maps to a real strand, and the deck lists six strands
 });
 
 test("strand progress counts only consented learners of the matching age band", () => {
-  const roster = [learner("a", "c1"), learner("b", "c1"), learner("hidden", "c1", { consented: false, nickname: null, age_band: null })];
+  const roster = [learner("a", "c1"), learner("b", "c1"), learner("hidden", "c1", { consented: false, has_consent: false, nickname: null, age_band: null })];
   const sp = strandProgress(missions, [act("c1", "m_7_9_lemonade", { learners_completed: 1 })], roster, "c1").find((s) => s.id === "entrepreneurship")!;
   expect(sp.expected).toBe(2);
   expect(sp.progress).toBe(0.5);

@@ -5,7 +5,8 @@ import { requireSchoolStaff } from "@/lib/school/session";
 import { ROSTER_PAGE_SIZE } from "@/lib/school/thresholds";
 import { loadSchoolData } from "../../_lib/data";
 import { BAND_LABEL, classParam, first, maskedName, plural, relativeDay, type SP } from "../../_lib/format";
-import { EmptyPanel, ErrorPanel, Notice, PageHead, StatusChip, demoView } from "../../_lib/ui";
+import { ConsentButton } from "../../_lib/ConsentButton";
+import { EmptyPanel, ErrorPanel, Flash, Notice, PageHead, StatusChip, demoView } from "../../_lib/ui";
 
 export const metadata: Metadata = { title: "Learners" };
 
@@ -25,7 +26,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
   if (data.error) return <>{head}<ErrorPanel retryHref="/school/learners" /></>;
 
   const classOptions = classId ? (await loadSchoolData(session)).classes : data.classes;
-  const awaiting = data.roster.filter((r) => !r.consented).length;
+  const awaiting = data.roster.filter((r) => !r.has_consent).length;
+  const admin = session.role === "admin";
   const filtered = data.roster
     .filter((r) => !q || (r.nickname ?? "").toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => a.class_name.localeCompare(b.class_name) || (a.nickname ?? "~").localeCompare(b.nickname ?? "~"));
@@ -36,7 +38,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
   return (
     <>
       {head}
-      {awaiting ? <Notice title="Guardian consent.">{plural(awaiting, "learner is", "learners are")} enrolled but waiting for guardian consent. Their names and activity stay hidden and are left out of every report until consent is recorded.</Notice> : null}
+      <Flash sp={sp} />
+      {awaiting ? <Notice title="Guardian consent.">{plural(awaiting, "learner is", "learners are")} enrolled but still waiting for guardian consent.{" "}{session.showUnconsented ? "They are shown and counted in reports, marked as awaiting consent, so a slow reply does not hide a child." : "Their names and activity stay hidden and are left out of every report until consent is recorded."}</Notice> : null}
       <section className="card-soft">
         <form method="get" action="/school/learners" role="search" className="row" style={{ alignItems: "flex-end", marginBottom: 16 }}>
           <div className="field" style={{ margin: 0, flex: "1 1 220px" }}>
@@ -79,7 +82,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
                       <td>{r.consented ? <Link href={`/school/learners/${r.child_id}`} style={{ fontWeight: 800 }}>{r.nickname}</Link> : <span className="muted">{maskedName(r.child_id)}</span>}</td>
                       <td>{r.class_name}</td>
                       <td>{r.age_band ? BAND_LABEL[r.age_band] : "—"}</td>
-                      <td>{r.consented ? <StatusChip tone={r.active ? "ok" : "quiet"}>{r.active ? "Active" : "Enrolled"}</StatusChip> : <StatusChip tone="off">Awaiting consent</StatusChip>}</td>
+                      <td>{r.has_consent ? <StatusChip tone={r.active ? "ok" : "quiet"}>{r.active ? "Active" : "Enrolled"}</StatusChip> : <><StatusChip tone="off">Awaiting consent</StatusChip>{admin ? <ConsentButton schoolId={session.schoolId} childId={r.child_id} back="/school/learners" /> : null}</>}</td>
                       <td>{r.consented ? relativeDay(r.last_active) : "—"}</td>
                       <td className="num">{r.consented ? r.missions_completed : "—"}</td>
                     </tr>

@@ -9,6 +9,7 @@ test.describe.configure({ mode: "serial" });
 const ADMIN = "school-admin@example.com";
 const TEACHER = "teacher@example.com";
 const OTHER_ADMIN = "other-school-admin@example.com";
+const KUDICUBS_ADMIN = "staff@example.com"; // a staff_users admin: the KudiCubs super admin
 const PARENT = "parent@example.com";
 
 const NAV = ["Overview", "Learners", "Classes", "Learning Progress", "Game Activities", "Teacher Resources", "Reports", "School Settings"];
@@ -94,7 +95,7 @@ test.describe("school admin", () => {
     for (const [url, heading] of PAGES) await noRuntimeErrors(page, url, heading);
   });
 
-  test("overview shows both classes and the roster hides the learner awaiting consent", async ({ page }) => {
+  test("overview shows both classes and the roster shows the learner awaiting consent, flagged", async ({ page }) => {
     await signInAs(page, ADMIN);
     await page.goto("/school/classes");
     await expect(page.getByRole("link", { name: "Class 4B" })).toBeVisible();
@@ -103,7 +104,8 @@ test.describe("school admin", () => {
     await page.goto("/school/learners");
     await expect(page.getByRole("link", { name: "Esi", exact: true })).toBeVisible();
     await expect(page.getByText("Awaiting consent").first()).toBeVisible();
-    await expect(page.getByRole("cell", { name: "Yaw" })).toHaveCount(0); // nickname withheld until consent
+    await expect(page.getByRole("link", { name: "Yaw", exact: true })).toBeVisible(); // shown, not hidden, while consent is pending
+    await expect(page.getByRole("button", { name: "Record consent" })).toBeVisible(); // admin can record it
     await expect(page.locator("#main")).not.toContainText(/@example\.com/); // no emails on learner pages
   });
 
@@ -122,8 +124,8 @@ test.describe("school admin", () => {
   test("settings shows staff and roles; admin sees the settings page", async ({ page }) => {
     await signInAs(page, ADMIN);
     await page.goto("/school/settings");
-    await expect(page.getByRole("cell", { name: TEACHER })).toBeVisible();
-    await expect(page.getByRole("cell", { name: OTHER_ADMIN })).toHaveCount(0);
+    await expect(page.getByText(TEACHER, { exact: true })).toBeVisible();
+    await expect(page.getByText(OTHER_ADMIN)).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Setup checklist" })).toBeVisible();
   });
 
@@ -234,8 +236,8 @@ test.describe("isolation between schools", () => {
     await expect(page.getByRole("link", { name: "Nia", exact: true })).toBeVisible();
     for (const n of ["Esi", "Ama", "Zara", "Kofi"]) await expect(page.getByRole("link", { name: n, exact: true })).toHaveCount(0);
     await page.goto("/school/settings");
-    await expect(page.getByRole("cell", { name: ADMIN })).toHaveCount(0);
-    await expect(page.getByRole("cell", { name: OTHER_ADMIN })).toBeVisible();
+    await expect(page.getByText(ADMIN, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(OTHER_ADMIN, { exact: true })).toBeVisible();
 
     // asking the functions for the other school's id returns nothing, not an error leak
     const { data: green } = await (await apiSignIn(ADMIN)).supabase.from("schools").select("id").limit(1).single();
@@ -252,5 +254,120 @@ test.describe("isolation between schools", () => {
     const anon = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, { cookies: { getAll: () => [], setAll: () => {} } });
     const r = await anon.rpc("school_learner_roster", { p_school: "00000000-0000-4000-8000-000000000000" });
     expect(r.error).not.toBeNull();
+  });
+});
+
+// Jefferson's rules (2026-12-16): KudiCubs admin sets schools up and tunes them, the school admin runs classes and
+// teachers, a teacher can be given extra classes, and a group's limits are adjustable.
+test.describe("setup rules", () => {
+  const stamp = Date.now().toString().slice(-6);
+
+  test("KudiCubs admin sees every school, can open one and create a new group", async ({ page }) => {
+    await signInAs(page, KUDICUBS_ADMIN);
+    await page.goto("/school/schools");
+    await expect(page.getByRole("heading", { level: 1, name: "Schools and groups" })).toBeVisible();
+    await expect(page.getByRole("strong").filter({ hasText: "Greenfield Demo School" })).toBeVisible();
+    await expect(page.getByRole("strong").filter({ hasText: "Riverside Demo Academy" })).toBeVisible();
+    await page.getByLabel("Name").fill(`Test Centre ${stamp}`);
+    await page.getByLabel("Type").selectOption("community_centre");
+    await page.getByRole("button", { name: "Create" }).click();
+    await expect(page).toHaveURL(/\/school\/settings\?msg=/);
+    await expect(page.getByText(`Test Centre ${stamp} created`)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "School settings" })).toBeVisible();
+    await expect(page.getByText("Community centre").first()).toBeVisible();
+  });
+
+  test("school admin adds a class and gives it to a teacher; the teacher then sees it; it is taken back", async ({ page, browser }) => {
+    const cls = `Class Z${stamp}`;
+    await signInAs(page, ADMIN);
+    await page.goto("/school/classes");
+    await page.getByLabel("Class name").fill(cls);
+    await page.getByRole("button", { name: "Add class" }).click();
+    await expect(page.getByRole("link", { name: cls })).toBeVisible();
+
+    await page.goto("/school/settings");
+    const card = page.locator("div.card-soft", { hasText: TEACHER }).filter({ has: page.getByRole("button", { name: "Save classes" }) });
+    await card.getByLabel(cls).check();
+    await card.getByRole("button", { name: "Save classes" }).click();
+    await expect(page.getByText("Classes updated.")).toBeVisible();
+
+    const tctx = await browser.newContext();
+    try {
+      const tpage = await tctx.newPage();
+      await signInAs(tpage, TEACHER);
+      await tpage.goto("/school/classes");
+      await expect(tpage.getByRole("link", { name: cls })).toBeVisible(); // the extra class
+      await expect(tpage.getByRole("link", { name: "Class 4B" })).toBeVisible(); // and their own
+    } finally {
+      await tctx.close();
+      await page.goto("/school/settings");
+      const again = page.locator("div.card-soft", { hasText: TEACHER }).filter({ has: page.getByRole("button", { name: "Save classes" }) });
+      await again.getByLabel(cls).uncheck();
+      await again.getByRole("button", { name: "Save classes" }).click();
+      await expect(page.getByText("Classes updated.")).toBeVisible();
+    }
+  });
+
+  test("KudiCubs admin changes a group's limits; the school admin sees them; defaults are restored", async ({ page, browser }) => {
+    await signInAs(page, KUDICUBS_ADMIN);
+    await page.goto("/school/schools");
+    await page.getByRole("button", { name: "Open Greenfield Demo School" }).click();
+    await expect(page).toHaveURL(/\/school$/); // the switch (a cookie) is set before the redirect
+    await page.goto("/school/settings");
+    await expect(page.locator(".nav-heading")).toHaveText(/Greenfield Demo School/i);
+    await page.getByLabel(/Active learner: started a mission within/).fill("14");
+    await page.getByLabel(/Inactive learner: no mission for/).fill("30");
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await expect(page.getByText("Settings saved.")).toBeVisible();
+
+    const actx = await browser.newContext();
+    try {
+      const apage = await actx.newPage();
+      await signInAs(apage, ADMIN);
+      await apage.goto("/school/settings");
+      await expect(apage.getByText("Started a mission in the last 14 days")).toBeVisible();
+      await expect(apage.getByText("No mission for 30 days or more")).toBeVisible();
+      await expect(apage.getByRole("button", { name: "Save settings" })).toHaveCount(0); // school admin cannot edit limits
+    } finally {
+      await actx.close();
+      await page.goto("/school/settings");
+      await page.getByLabel(/Active learner: started a mission within/).fill("");
+      await page.getByLabel(/Inactive learner: no mission for/).fill("");
+      await page.getByRole("button", { name: "Save settings" }).click();
+      await expect(page.getByText("Settings saved.")).toBeVisible();
+    }
+  });
+
+  test("an inactive window shorter than the active one is refused", async ({ page }) => {
+    await signInAs(page, KUDICUBS_ADMIN);
+    await page.goto("/school/settings");
+    await page.getByLabel(/Active learner: started a mission within/).fill("20");
+    await page.getByLabel(/Inactive learner: no mission for/).fill("10");
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await expect(page.getByText("Inactive days must be more than active days.")).toBeVisible();
+  });
+
+  test("database: only the right role can use each setup function", async () => {
+    const teacher = (await apiSignIn(TEACHER)).supabase;
+    const admin = (await apiSignIn(ADMIN)).supabase;
+    const other = (await apiSignIn(OTHER_ADMIN)).supabase;
+    const { data: schools } = await admin.from("schools").select("id,name");
+    const sid = schools![0].id as string;
+
+    // a teacher cannot create classes, invite staff or record consent
+    expect((await teacher.rpc("school_create_class", { p_school: sid, p_name: "Nope" })).error).not.toBeNull();
+    expect((await teacher.rpc("school_invite_staff", { p_school: sid, p_email: "x@example.com", p_name: "X", p_role: "teacher" })).error).not.toBeNull();
+    // a school admin cannot create schools or change limits (KudiCubs admin only)
+    expect((await admin.rpc("admin_create_school", { p_name: "Nope School" })).error).not.toBeNull();
+    expect((await admin.rpc("admin_update_school", { p_school: sid, p_name: "x", p_kind: "school", p_show_unconsented: true, p_settings: {} })).error).not.toBeNull();
+    // another school's admin cannot touch this school
+    expect((await other.rpc("school_create_class", { p_school: sid, p_name: "Nope" })).error).not.toBeNull();
+    // out-of-range limits are refused by the database even for KudiCubs admin
+    const root = (await apiSignIn(KUDICUBS_ADMIN)).supabase;
+    const bad = await root.rpc("admin_update_school", { p_school: sid, p_name: "Greenfield Demo School", p_kind: "school", p_show_unconsented: true, p_settings: { active_days: 9999 } });
+    expect(bad.error).not.toBeNull();
+    // KudiCubs admin sees every school
+    const { data: all } = await root.from("schools").select("name");
+    expect((all ?? []).length).toBeGreaterThanOrEqual(2);
   });
 });

@@ -5,7 +5,8 @@ import { pct } from "@/lib/school/metrics";
 import { requireSchoolStaff } from "@/lib/school/session";
 import { loadSchoolData } from "../../_lib/data";
 import { relativeDay, type SP } from "../../_lib/format";
-import { EmptyPanel, ErrorPanel, PageHead, demoView } from "../../_lib/ui";
+import { createClass } from "@/lib/school/actions";
+import { EmptyPanel, ErrorPanel, Flash, PageHead, demoView } from "../../_lib/ui";
 
 export const metadata: Metadata = { title: "Classes" };
 
@@ -21,8 +22,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
   return (
     <>
       {head}
+      <Flash sp={sp} />
       {data.classes.length === 0 ? (
-        <EmptyPanel title="No classes yet">Classes appear here once they are set up and, for teachers, assigned to you.</EmptyPanel>
+        <EmptyPanel title="No classes yet">{session.role === "admin" ? "Add your first class below." : "Classes appear here once they are set up and assigned to you."}</EmptyPanel>
       ) : (
         <section className="card-soft">
           <div className="table-wrap">
@@ -50,9 +52,27 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
               </tbody>
             </table>
           </div>
-          <p className="muted" style={{ fontSize: 13, margin: "12px 0 0" }}>Participation is the share of learners who started a mission in the last week. A number in brackets is learners still awaiting guardian consent.</p>
+          <p className="muted" style={{ fontSize: 13, margin: "12px 0 0" }}>Participation is the share of learners who started a mission in the last {session.thresholds.activeDays} days.</p>
         </section>
       )}
+      {session.role === "admin" ? (
+        <section className="card-soft" aria-labelledby="newclass">
+          <h2 id="newclass" style={{ fontSize: 22 }}>Add a class</h2>
+          <form action={createClass} className="row" style={{ alignItems: "flex-end" }}>
+            <input type="hidden" name="school" value={session.schoolId} />
+            <div className="field" style={{ margin: 0, flex: "1 1 200px" }}>
+              <label htmlFor="cname">Class name</label>
+              <input id="cname" name="name" required maxLength={60} placeholder="For example Class 5A" />
+            </div>
+            <div className="field" style={{ margin: 0, flex: "1 1 160px" }}>
+              <label htmlFor="cyear">Year group (optional)</label>
+              <input id="cyear" name="year_group" maxLength={40} placeholder="For example Year 5" />
+            </div>
+            <button type="submit" className="btn btn-primary btn-sm">Add class</button>
+          </form>
+          <p className="muted" style={{ fontSize: 13, margin: "12px 0 0" }}>Give a teacher this class from School settings. Learners join a class through KudiCubs enrolment.</p>
+        </section>
+      ) : null}
     </>
   );
 }

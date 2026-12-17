@@ -158,3 +158,13 @@ export function NoAccessCard({ what }: { what: string }) {
     />
   );
 }
+
+/** The outcome of a setup action, carried back in ?msg= (done) or ?err= (refused or invalid). Text is length-capped. */
+export function Flash({ sp }: { sp: Record<string, string | string[] | undefined> }) {
+  const one = (v: string | string[] | undefined) => ((Array.isArray(v) ? v[0] : v) ?? "").slice(0, 200);
+  const err = one(sp.err);
+  const msg = one(sp.msg);
+  if (err) return <Notice tone="error" title="Not saved.">{err}</Notice>;
+  if (msg) return <Notice tone="success" title="Done.">{msg}</Notice>;
+  return null;
+}

@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
   }
 
   const learners = data.roster.filter((r) => r.consented);
-  const awaiting = data.roster.length - learners.length;
+  const awaiting = data.roster.filter((r) => !r.has_consent).length;
   const active = learners.filter((r) => r.active).length;
   const completed = learners.reduce((n, r) => n + r.missions_completed, 0);
   const strands = strandProgress(data.missions, data.activity, data.roster);

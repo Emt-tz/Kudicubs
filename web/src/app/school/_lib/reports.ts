@@ -1,6 +1,5 @@
 import "server-only";
 import type { SchoolSession } from "@/lib/school/session";
-import { INACTIVE_DAYS } from "@/lib/school/thresholds";
 import { daysSince, pct, strandProgress } from "@/lib/school/metrics";
 import { STRANDS } from "@/lib/school/strands";
 import { loadSchoolData, loadWeekly } from "./data";
@@ -102,7 +101,7 @@ export async function buildReport(kind: ReportKind, session: SchoolSession, clas
       header: ["Learner", "Class", "Last activity", "Note"],
       rows: quiet.map((r) => {
         const d = daysSince(r.last_active);
-        return [r.nickname, r.class_name, relativeDay(r.last_active), d === null ? "Has not started yet" : d >= INACTIVE_DAYS ? `Inactive ${INACTIVE_DAYS}+ days` : "Quiet this week"];
+        return [r.nickname, r.class_name, relativeDay(r.last_active), d === null ? "Has not started yet" : d >= session.thresholds.inactiveDays ? `Inactive ${session.thresholds.inactiveDays}+ days` : "Quiet this week"];
       }),
       empty: "Every learner was active this week.",
     });

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDemoState } from "@/lib/demo-state";
-import { INACTIVE_DAYS } from "@/lib/school/thresholds";
 import { challengePoints, daysSince, pct, strandProgress } from "@/lib/school/metrics";
 import { requireSchoolStaff } from "@/lib/school/session";
 import { loadSchoolData, loadWeekly } from "../../_lib/data";
@@ -25,7 +24,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
   const completed = a.reduce((n, r) => n + r.learners_completed, 0);
   const retries = a.reduce((n, r) => n + r.retries, 0);
   const left = a.reduce((n, r) => n + r.left_early, 0);
-  const challenges = challengePoints(data.missions, a);
+  const challenges = challengePoints(data.missions, a, session.thresholds);
   const collab = strandProgress(data.missions, a, data.roster).find((s) => s.id === "collaboration");
   const inactive = data.roster.filter((r) => r.consented && !r.active);
   const maxAttempts = Math.max(1, ...weekly.rows.map((w) => w.attempts));
@@ -97,7 +96,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
                     <tr key={r.child_id}>
                       <td><Link href={`/school/learners/${r.child_id}`} style={{ fontWeight: 800 }}>{r.nickname ?? maskedName(r.child_id)}</Link></td>
                       <td>{r.class_name}</td><td>{relativeDay(r.last_active)}</td>
-                      <td>{d === null ? "Has not started yet" : d >= INACTIVE_DAYS ? `Inactive for ${INACTIVE_DAYS}+ days` : "Quiet this week"}</td>
+                      <td>{d === null ? "Has not started yet" : d >= session.thresholds.inactiveDays ? `Inactive for ${session.thresholds.inactiveDays}+ days` : "Quiet this week"}</td>
                     </tr>
                   );
                 })}
