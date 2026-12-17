@@ -1,0 +1,127 @@
+default_platform(:ios)
+
+# The app is Flutter, so Flutter builds the binaries and fastlane signs, numbers and uploads them.
+# Build numbers always come from the store, never from a local counter.
+
+# Flutter must run outside fastlane's bundler environment, or it cannot find CocoaPods.
+def kc_flutter(args)
+  Bundler.with_unbundled_env do
+    sh({ "LANG" => "en_US.UTF-8", "LC_ALL" => "en_US.UTF-8" }, "cd .. && flutter #{args}")
+  end
+end
+
+def kc_pub_get
+  kc_flutter("pub get")
+end
+
+def kc_dart_defines
+  defs = []
+  defs << "--dart-define=SUPABASE_URL=#{ENV['SUPABASE_URL']}" unless ENV["SUPABASE_URL"].to_s.empty?
+  defs << "--dart-define=SUPABASE_ANON_KEY=#{ENV['SUPABASE_ANON_KEY']}" unless ENV["SUPABASE_ANON_KEY"].to_s.empty?
+  defs.join(" ")
+end
+
+def asc_key
+  app_store_connect_api_key(
+    key_id: ENV["ASC_KEY_ID"],
+    issuer_id: ENV["ASC_ISSUER_ID"],
+    key_filepath: File.expand_path(ENV["ASC_KEY_PATH"]),
+    duration: 1200,
+    in_house: false
+  )
+end
+
+platform :ios do
+  before_all { setup_ci if is_ci }
+
+  desc "Build and upload to TestFlight"
+  lane :beta do
+    key = asc_key
+    build = latest_testflight_build_number(api_key: key, app_identifier: ENV["BUNDLE_ID"]) + 1
+    kc_pub_get
+    kc_flutter("build ios --release --no-codesign --build-number=#{build} #{kc_dart_defines}")
+    # Distribution certificate + App Store profile, created through the API key (kept in this Mac's keychain).
+    cert(api_key: key, team_id: ENV["TEAM_ID"])
+    sigh(api_key: key, app_identifier: ENV["BUNDLE_ID"], team_id: ENV["TEAM_ID"], force: true)
+    profile_name = lane_context[SharedValues::SIGH_NAME]
+    build_app(
+      workspace: "ios/Runner.xcworkspace",
+      scheme: ENV["SCHEME"],
+      export_method: "app-store",
+      output_directory: "build/ipa",
+      xcargs: "-allowProvisioningUpdates -authenticationKeyPath #{File.expand_path(ENV['ASC_KEY_PATH'])} " \
+              "-authenticationKeyID #{ENV['ASC_KEY_ID']} -authenticationKeyIssuerID #{ENV['ASC_ISSUER_ID']} " \
+              "DEVELOPMENT_TEAM=#{ENV['TEAM_ID']}",
+      export_options: {
+        method: "app-store", teamID: ENV["TEAM_ID"], signingStyle: "manual",
+        signingCertificate: "iOS Distribution",
+        provisioningProfiles: { ENV["BUNDLE_ID"] => profile_name }
+      }
+    )
+    upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
+  end
+
+  desc "Add a TestFlight tester to the external Testers group and send the latest build to Apple beta review"
+  lane :testers do |o|
+    email = o[:email] or UI.user_error!("Pass email:name@example.com")
+    key = asc_key
+    app = Spaceship::ConnectAPI::App.find(ENV["BUNDLE_ID"])
+    group = app.get_beta_groups.find { |g| g.name == "Testers" } ||
+            app.create_beta_group(group_name: "Testers", public_link_enabled: false, public_link_limit: nil)
+    begin
+      Spaceship::ConnectAPI.post_beta_tester_assignment(beta_group_ids: [group.id], attributes: { email: email, firstName: o[:first] || "Tester", lastName: o[:last] || "KudiCubs" })
+    rescue => e
+      UI.important("Tester add: #{e.message[0,160]}")
+    end
+    upload_to_testflight(api_key: key, app_identifier: ENV["BUNDLE_ID"], distribute_only: true, app_platform: "ios",
+                         distribute_external: true, groups: ["Testers"], notify_external_testers: true,
+                         changelog: "First KudiCubs test build.", reject_build_waiting_for_review: false,
+                         localized_app_info: { "en-US" => { feedback_email: ENV["TESTFLIGHT_FEEDBACK_EMAIL"], description: "KudiCubs is a learning app for kids. This is an early test build." } },
+                         localized_build_info: { "en-US" => { whats_new: "First KudiCubs test build." } },
+                         demo_account_required: false,
+                         beta_app_review_info: { contact_email: ENV["TESTFLIGHT_FEEDBACK_EMAIL"], contact_first_name: "Emmanuel",
+                                                 contact_last_name: "Mtera", contact_phone: ENV["TESTFLIGHT_CONTACT_PHONE"] })
+  end
+
+  desc "Submit to App Store review"
+  lane :release do
+    beta
+    deliver(api_key: asc_key, submit_for_review: true, force: true, precheck_include_in_app_purchases: false)
+  end
+end
+
+platform :android do
+  desc "Build and upload to the Play internal testing track"
+  lane :beta do
+    codes = google_play_track_version_codes(track: "internal", json_key: File.expand_path(ENV["PLAY_JSON_KEY"]))
+    build = (codes.max || 0) + 1
+    kc_pub_get
+    kc_flutter("build appbundle --release --build-number=#{build} #{kc_dart_defines}")
+    upload_to_play_store(
+      track: "internal",
+      json_key: File.expand_path(ENV["PLAY_JSON_KEY"]),
+      aab: File.expand_path("../build/app/outputs/bundle/release/app-release.aab", __dir__),
+      skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true
+    )
+  end
+
+  desc "Promote the internal build to production"
+  lane :release do
+    upload_to_play_store(
+      track: "internal", track_promote_to: "production",
+      json_key: File.expand_path(ENV["PLAY_JSON_KEY"]),
+      skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true
+    )
+  end
+end
+
+desc "Bump version, commit, tag"
+lane :bump do |o|
+  v = o[:version] or UI.user_error!("Pass version: fastlane bump version:1.2.0")
+  pubspec = File.expand_path("../pubspec.yaml", __dir__)
+  text = File.read(pubspec).sub(/^version:\s*[\d.]+(\+\d+)?/) { |m| "version: #{v}#{m[/\+\d+/]}" }
+  File.write(pubspec, text)
+  sh("git add #{pubspec} && git commit -m 'chore(release): v#{v}'")
+  add_git_tag(tag: "v#{v}")
+  push_to_git_remote
+end
