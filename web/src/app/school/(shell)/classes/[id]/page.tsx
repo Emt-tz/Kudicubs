@@ -5,6 +5,7 @@ import { getDemoState } from "@/lib/demo-state";
 import { MISSION_STRAND, strandTitle } from "@/lib/school/strands";
 import { pct, strandProgress } from "@/lib/school/metrics";
 import { requireSchoolStaff } from "@/lib/school/session";
+import { createClient } from "@/lib/supabase/server";
 import { loadSchoolData } from "../../../_lib/data";
 import { BAND_LABEL, UUID_RE, maskedName, relativeDay, type SP } from "../../../_lib/format";
 import { PrintButton } from "../../../_lib/PrintButton";
@@ -26,6 +27,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const cls = data.classes[0];
   // A class the user cannot see (teacher not assigned, other school) is indistinguishable from one that does not exist.
   if (!cls) notFound();
+  // row-level security: only staff who can see this class can read its code
+  const supabase = await createClient();
+  const { data: codeRow } = await supabase.from("classes").select("join_code").eq("id", id).maybeSingle();
+  const joinCode = (codeRow as { join_code: string } | null)?.join_code;
 
   const strands = strandProgress(data.missions, data.activity, data.roster, id);
   const title = (mid: string) => data.missions.find((m) => m.id === mid)?.title ?? mid;
@@ -37,6 +42,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <BackLink href="/school/classes">All classes</BackLink>
       <PageHead title={cls.class_name} intro={`${cls.year_group ?? "No year group"} · ${cls.teacher_names ? `Teacher: ${cls.teacher_names}` : "No teacher assigned"}`} actions={<PrintButton>Print</PrintButton>} />
       <Flash sp={sp} />
+      {joinCode ? (
+        <section className="card-soft" aria-labelledby="jc">
+          <h2 id="jc" style={{ fontSize: 22 }}>Class code</h2>
+          <p style={{ fontSize: 28, fontWeight: 800, letterSpacing: 3, margin: "4px 0" }} data-testid="join-code">{joinCode}</p>
+          <p className="muted" style={{ margin: 0 }}>Give this to parents. In the Parent Dashboard they open School, enter the code and give consent, and their child joins this class.</p>
+        </section>
+      ) : null}
       <section className="grid" aria-label="Class totals">
         <Stat n={cls.learners} label="Learners" note={roster.some((r) => !r.has_consent) ? `${roster.filter((r) => !r.has_consent).length} awaiting guardian consent` : undefined} />
         <Stat n={pct(cls.learners ? cls.active_learners / cls.learners : null)} label="Participation this week" note={`${cls.active_learners} of ${cls.learners} active`} />

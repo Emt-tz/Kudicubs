@@ -371,3 +371,54 @@ test.describe("setup rules", () => {
     expect((all ?? []).length).toBeGreaterThanOrEqual(2);
   });
 });
+
+test.describe("enrolment by class code", () => {
+  test("a parent joins a child to a class with its code, and the school then sees the child", async ({ page, browser }) => {
+    await signInAs(page, ADMIN);
+    await page.goto("/school/classes");
+    await page.getByRole("link", { name: "Class 6A" }).click();
+    const code = (await page.getByTestId("join-code").innerText()).trim();
+    expect(code).toMatch(/^[0-9A-F]{8}$/);
+
+    const pctx = await browser.newContext();
+    const { supabase: parent } = await apiSignIn("parent2@example.com");
+    const { data: me } = await parent.auth.getUser();
+    const kid = `Joiner${Date.now().toString().slice(-6)}`;
+    const made = await parent.from("child_profiles").insert({ parent_id: me.user!.id, nickname: kid, age_band: "b10_12", region: "gh" }).select("id").single();
+    expect(made.error).toBeNull();
+    const childId = made.data!.id as string;
+    try {
+      const ppage = await pctx.newPage();
+      await signInAs(ppage, "parent2@example.com");
+      await ppage.goto(`/dashboard/children/${childId}/school`);
+      await ppage.getByLabel("Class code").fill("ZZZZZZZZ");
+      await ppage.getByRole("button", { name: "Find class" }).click();
+      await expect(ppage.getByText("That class code is not recognised.")).toBeVisible();
+      await ppage.getByLabel("Class code").fill(code.toLowerCase());
+      await ppage.getByRole("button", { name: "Find class" }).click();
+      await expect(ppage.getByText("Greenfield Demo School").first()).toBeVisible();
+      await ppage.getByRole("checkbox").check();
+      await ppage.getByRole("button", { name: "Agree and join" }).click();
+      await expect(ppage.getByRole("status")).toContainText(`${kid} is now linked to Class 6A`);
+      await page.reload();
+      await expect(page.getByRole("link", { name: kid, exact: true })).toBeVisible();
+    } finally {
+      await pctx.close();
+      // soft delete, so later runs and other tests see the seeded roster only
+      await parent.from("child_profiles").update({ deleted_at: new Date().toISOString() }).eq("id", childId);
+    }
+  });
+
+  test("database: a parent cannot enrol someone else's child, and a teacher cannot enrol at all", async () => {
+    const { supabase: parent } = await apiSignIn(PARENT);
+    const { supabase: other } = await apiSignIn("parent2@example.com");
+    const teacher = (await apiSignIn(TEACHER)).supabase;
+    const { data: cls } = await teacher.from("classes").select("join_code").limit(1).single();
+    const { data: theirs } = await other.from("child_profiles").select("id").limit(1).single();
+    for (const who of [parent, teacher]) {
+      const res = await who.rpc("parent_join_class", { p_child: theirs!.id, p_code: cls!.join_code });
+      expect(res.error).not.toBeNull();
+    }
+    expect(((await parent.rpc("parent_child_school", { p_child: theirs!.id })).data as unknown[]).length).toBe(0);
+  });
+});

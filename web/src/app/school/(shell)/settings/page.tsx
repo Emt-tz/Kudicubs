@@ -169,7 +169,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
               : "A learner is hidden from every list and report until guardian consent is recorded for them."}
           </li>
           <li>Learner activity is kept for at least two years so progress can be analysed over time. School staff cannot delete it; removing a person only removes their access.</li>
-          <li>Enrolment is controlled by KudiCubs and the school; parents and learners cannot reach this portal.</li>
+          <li>Parents add their own child with a class code and give consent as they do it. The school never searches families.</li>
         </ul>
         <Notice title="To be agreed.">The exact wording of the consent request shown to guardians.</Notice>
       </section>

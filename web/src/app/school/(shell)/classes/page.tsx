@@ -70,7 +70,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
             </div>
             <button type="submit" className="btn btn-primary btn-sm">Add class</button>
           </form>
-          <p className="muted" style={{ fontSize: 13, margin: "12px 0 0" }}>Give a teacher this class from School settings. Learners join a class through KudiCubs enrolment.</p>
+          <p className="muted" style={{ fontSize: 13, margin: "12px 0 0" }}>Give a teacher this class from School settings. Learners join when a parent enters the class code, shown on the class page.</p>
         </section>
       ) : null}
     </>

@@ -92,7 +92,7 @@ test.describe("Parent Dashboard part A", () => {
     const page2 = await other.newPage();
     try {
       await signInAs(page2, PARENT2_EMAIL, "dashboard");
-      for (const tail of ["", "/skills", "/activity", "/badges", "/savings", "/learn"]) {
+      for (const tail of ["", "/skills", "/activity", "/badges", "/savings", "/learn", "/school"]) {
         const res = await page2.goto(`/dashboard/children/${kids.Ama.id}${tail}`);
         expect(res?.status(), `child page${tail || " (overview)"}`).toBe(404);
         await expect(page2.getByText("Ama", { exact: true })).toHaveCount(0);
