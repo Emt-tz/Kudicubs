@@ -81,13 +81,22 @@ export const getSchoolSession = cache(async (): Promise<SchoolSession | null> =>
   return build(school ?? null, row.role, row.display_name, false);
 });
 
-/** Signed-out -> school sign-in; signed in but not school staff -> no-access. */
-export async function requireSchoolStaff(): Promise<SchoolSession> {
+/**
+ * Signed-out -> school sign-in; signed in but not school staff -> no-access. For the shared shell, which also wraps the
+ * Schools page: it must not redirect there, or KudiCubs admin with no school yet would loop for ever.
+ */
+export async function requireSchoolMember(): Promise<SchoolSession> {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/school/signin");
   const s = await getSchoolSession();
   if (!s) redirect("/school/no-access");
+  return s;
+}
+
+/** For pages that show one school's data: KudiCubs admin with no school yet is sent to create one. */
+export async function requireSchoolStaff(): Promise<SchoolSession> {
+  const s = await requireSchoolMember();
   if (!s.schoolId) redirect("/school/schools");
   return s;
 }
