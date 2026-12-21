@@ -6,7 +6,7 @@ import { THRESHOLD_FIELDS, DEFAULT_THRESHOLDS } from "@/lib/school/thresholds";
 import { loadChecklist, loadSchoolData, loadSettings } from "../../_lib/data";
 import { shortDate, type SP } from "../../_lib/format";
 import { Checklist } from "../../_lib/Checklist";
-import { ErrorPanel, Flash, NoAccessCard, Notice, PageHead, StatusChip, demoView } from "../../_lib/ui";
+import { ErrorPanel, Flash, NoAccessCard, PageHead, StatusChip, demoView } from "../../_lib/ui";
 
 export const metadata: Metadata = { title: "School settings" };
 
@@ -171,7 +171,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
           <li>Learner activity is kept for at least two years so progress can be analysed over time. School staff cannot delete it; removing a person only removes their access.</li>
           <li>Parents add their own child with a class code and give consent as they do it. The school never searches families.</li>
         </ul>
-        <Notice title="To be agreed.">The exact wording of the consent request shown to guardians.</Notice>
       </section>
 
       <section className="card-soft stack" aria-labelledby="meas">
