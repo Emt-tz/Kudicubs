@@ -102,12 +102,11 @@ class WelcomeView extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Center(child: KudiWordmark(size: 44)),
         Expanded(
           child: _Middle(
             children: [
-              const KudiImage(KudiPose.wave, width: 250),
-              const SizedBox(height: 12),
+              const KudiLogo(width: 230),
+              const SizedBox(height: 16),
               Text(
                 'Join the Pride!',
                 style: _heading(40),
@@ -195,9 +194,7 @@ class _SplashViewState extends ConsumerState<SplashView> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const KudiWordmark(size: 48),
-          const SizedBox(height: 28),
-          const KudiImage(KudiPose.wave, width: 220),
+          const KudiLogo(width: 260, on: LogoOn.yellow),
           const SizedBox(height: 28),
           const SizedBox(
             width: 56,
@@ -216,8 +213,6 @@ class _SplashViewState extends ConsumerState<SplashView> {
             style: KcText.title.copyWith(fontSize: 22, height: 1.2),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 28),
-          Text('Play. Earn. Roar!', style: KcText.label.copyWith(fontSize: 15)),
         ],
       ),
     ),
