@@ -37,12 +37,16 @@ export default function HomePage() {
           <div className="lp-hero-copy">
             <span className="lp-pill">Play. Learn. Grow</span>
             <h1>Play, learn and grow your money skills.</h1>
+            <p style={{ fontWeight: 800, fontSize: 20, margin: "0 0 20px" }}>For families and schools.</p>
             <div className="lp-hero-actions">
               <Link className="lp-btn lp-btn-yellow" href="/family/signin">
                 Join the pride
               </Link>
               <Link className="lp-btn lp-btn-cream" href="/get-the-app">
                 Let&apos;s Go
+              </Link>
+              <Link className="lp-btn lp-btn-cream" href="/schools">
+                For schools
               </Link>
             </div>
           </div>

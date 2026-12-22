@@ -34,6 +34,13 @@ const BENEFITS = [
   },
 ];
 
+const STEPS = [
+  { title: "Get in touch", body: "Tell us about your school through the contact page." },
+  { title: "We set up your school", body: "We create your school and invite your school admin by email." },
+  { title: "Add teachers and classes", body: "The admin invites teachers and creates classes. Each class gets its own code." },
+  { title: "Parents join their child", body: "Parents use the class code and give consent. Children then show up in the class." },
+];
+
 export default function SchoolsPage() {
   return (
     <div className="ws-wrap" data-screen="web-schools">
@@ -54,6 +61,17 @@ export default function SchoolsPage() {
           </article>
         ))}
       </div>
+      <h2 style={{ marginTop: 40, fontSize: 30 }}>How a school joins KudiCubs</h2>
+      <ol className="ws-grid ws-grid-safety" style={{ listStyle: "none", padding: 0 }}>
+        {STEPS.map((st, i) => (
+          <li className="ws-card" key={st.title} style={{ padding: 22 }}>
+            <h3 style={{ fontSize: 22 }}>
+              {i + 1}. {st.title}
+            </h3>
+            <p>{st.body}</p>
+          </li>
+        ))}
+      </ol>
       <div className="ws-actions">
         <Link className="btn btn-primary ws-cta" href="/contact">
           Talk to us about your school

@@ -6,13 +6,12 @@ import { NavLink } from "./NavLink";
 export const SITE_NAV = [
   { href: "/how-it-works", label: "How it works" },
   { href: "/age-bands", label: "Age bands" },
-  { href: "/safety", label: "Safety" },
   { href: "/schools", label: "For schools" },
-  { href: "/faq", label: "FAQ" },
-  { href: "/contact", label: "Contact" },
 ] as const;
 
 export const SITE_FOOTER = [
+  { href: "/safety", label: "Safety" },
+  { href: "/faq", label: "FAQ" },
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
   { href: "/privacy#children", label: "Children's privacy" },
@@ -24,7 +23,7 @@ export function SiteHeader() {
     <header className="site-header">
       <div className="container">
         <Link href="/" className="site-brand" aria-label="KudiCubs home">
-          <Image src="/brand/lion-logo-on-white.svg" alt="KudiCubs" width={56} height={56} unoptimized priority />
+          <Image src="/brand/lion-logo-on-white.svg" alt="KudiCubs" width={80} height={80} unoptimized priority />
         </Link>
         <nav className="site-nav" aria-label="Main">
           {SITE_NAV.map((l) => (

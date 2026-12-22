@@ -139,7 +139,8 @@ img, svg { max-width: 100%; }
 .site-header { background: #fff; border-bottom: 2px solid var(--kc-color-derived-cream-shade); }
 .site-header .container { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
 .site-brand { display: flex; align-items: center; min-height: 48px; min-width: 48px; }
-.site-brand img { height: 56px; width: auto; }
+.site-brand img { height: 80px; width: auto; }
+@media (max-width: 600px) { .site-brand img { height: 64px; } }
 .site-nav { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; align-items: center; font-weight: 800; }
 .site-nav a { display: inline-flex; align-items: center; min-height: var(--kc-target); padding: 0 12px; text-decoration: none; border-radius: 999px; }
 .site-nav a[aria-current="page"] { background: var(--kc-color-brand-soft-gold); }
