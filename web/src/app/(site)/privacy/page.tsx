@@ -52,6 +52,17 @@ const SECTIONS: LegalSection[] = [
     ),
   },
   {
+    id: "schools",
+    title: "Schools",
+    body: (
+      <p>
+        If your child joins a school class, you give your consent when you add them with the class code. The school can then see your
+        child&apos;s nickname, age band and learning activity. It never sees your email address or family details. Schools use this only to
+        support learning.
+      </p>
+    ),
+  },
+  {
     id: "keep",
     title: "How long we keep it",
     body: <p>An account with no sign-in or play for 12 months is deleted automatically. We email you 30 days and 7 days before.</p>,
