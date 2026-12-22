@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
     return [
       { source: "/team", destination: "/team/families", permanent: false },
       { source: "/dashboard/children", destination: "/dashboard", permanent: false },
+      // the parent and school addresses open straight into their own area
+      { source: "/", has: [{ type: "host", value: "app.kudicubs.com" }], destination: "/dashboard", permanent: false },
+      { source: "/", has: [{ type: "host", value: "school.kudicubs.com" }], destination: "/school", permanent: false },
     ];
   },
 };
