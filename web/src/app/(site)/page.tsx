@@ -45,9 +45,6 @@ export default function HomePage() {
               <Link className="lp-btn lp-btn-cream" href="/get-the-app">
                 Let&apos;s Go
               </Link>
-              <Link className="lp-btn lp-btn-cream" href="/schools">
-                For schools
-              </Link>
             </div>
           </div>
           <div className="lp-hero-art">
