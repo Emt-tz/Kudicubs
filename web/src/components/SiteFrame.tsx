@@ -7,6 +7,7 @@ export const SITE_NAV = [
   { href: "/how-it-works", label: "How it works" },
   { href: "/age-bands", label: "Age bands" },
   { href: "/safety", label: "Safety" },
+  { href: "/schools", label: "For schools" },
   { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
 ] as const;

@@ -8,7 +8,7 @@ test.describe("navigation", () => {
     await page.goto("/");
     const hrefs = await page.locator("header a[href], footer a[href]").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).getAttribute("href") ?? ""));
     const unique = [...new Set(hrefs)].filter((h) => h.startsWith("/"));
-    expect(unique).toEqual(expect.arrayContaining(["/", "/how-it-works", "/age-bands", "/safety", "/faq", "/contact", "/family/signin", "/get-the-app", "/privacy", "/terms"]));
+    expect(unique).toEqual(expect.arrayContaining(["/", "/how-it-works", "/age-bands", "/safety", "/schools", "/faq", "/contact", "/family/signin", "/get-the-app", "/privacy", "/terms"]));
     for (const href of unique) {
       const res = await request.get(href.split("#")[0]);
       expect(res.status(), href).toBe(200);
