@@ -51,6 +51,9 @@ export function SiteFooter() {
             {l.label}
           </Link>
         ))}
+        <a href="https://app.anansesem.online/about-us" target="_blank" rel="noopener noreferrer">
+          Run by Anansesem Foundation
+        </a>
       </div>
     </footer>
   );
