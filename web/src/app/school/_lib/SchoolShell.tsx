@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { NavLink } from "@/components/NavLink";
 import { IconActivity, IconCalendar, IconChild, IconContent, IconFamilies, IconOverview, IconSettings, IconSkills } from "@/components/icons";
@@ -9,15 +9,15 @@ import { signOutSchool } from "@/lib/school/actions";
 import type { SchoolSession } from "@/lib/school/session";
 
 const NAV = [
-  { href: "/school", label: "Overview", icon: <IconOverview />, exact: true },
-  { href: "/school/learners", label: "Learners", icon: <IconChild /> },
-  { href: "/school/classes", label: "Classes", icon: <IconFamilies /> },
-  { href: "/school/progress", label: "Learning Progress", icon: <IconSkills /> },
-  { href: "/school/activities", label: "Game Activities", icon: <IconActivity /> },
-  { href: "/school/resources", label: "Teacher Resources", icon: <IconContent /> },
-  { href: "/school/reports", label: "Reports", icon: <IconCalendar /> },
-  { href: "/school/settings", label: "School Settings", icon: <IconSettings />, adminOnly: true },
-  { href: "/school/schools", label: "Schools", icon: <IconFamilies />, platformOnly: true },
+  { href: "/school", label: "Overview", icon: <IconOverview />, exact: true, group: "" },
+  { href: "/school/learners", label: "Learners", icon: <IconChild />, group: "People" },
+  { href: "/school/classes", label: "Classes", icon: <IconFamilies />, group: "People" },
+  { href: "/school/progress", label: "Learning Progress", icon: <IconSkills />, group: "Learning" },
+  { href: "/school/activities", label: "Game Activities", icon: <IconActivity />, group: "Learning" },
+  { href: "/school/resources", label: "Teacher Resources", icon: <IconContent />, group: "Learning" },
+  { href: "/school/reports", label: "Reports", icon: <IconCalendar />, group: "Learning" },
+  { href: "/school/settings", label: "School Settings", icon: <IconSettings />, group: "Manage", adminOnly: true },
+  { href: "/school/schools", label: "Schools", icon: <IconFamilies />, group: "Manage", platformOnly: true },
 ] as const;
 
 const ROLE_LABEL = { admin: "School admin", teacher: "Teacher" } as const;
@@ -36,11 +36,14 @@ export function SchoolShell({ session, children }: { session: SchoolSession; chi
         </Link>
         <nav aria-label="Sections" style={{ display: "contents" }}>
           <div className="nav-heading">{session.schoolName}</div>
-          {items.map((n) => (
-            <NavLink key={n.href} href={n.href} className="nav-link" exact={"exact" in n ? n.exact : false}>
-              {n.icon}
-              {n.label}
-            </NavLink>
+          {items.map((n, i) => (
+            <Fragment key={n.href}>
+              {n.group && n.group !== items[i - 1]?.group ? <div className="nav-heading">{n.group}</div> : null}
+              <NavLink href={n.href} className="nav-link" exact={"exact" in n ? n.exact : false}>
+                {n.icon}
+                {n.label}
+              </NavLink>
+            </Fragment>
           ))}
         </nav>
         <div className="nav-spacer" />

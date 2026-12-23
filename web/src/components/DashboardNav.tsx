@@ -15,16 +15,17 @@ export function DashboardNav({ childProfiles }: { childProfiles: { id: string; n
 
   return (
     <>
-      <div className="nav-heading">Your children</div>
+      <div className="nav-heading">Home</div>
       <NavLink href="/dashboard" exact className="nav-link">
         <IconOverview />
         Overview
       </NavLink>
       {childId ? (
         <>
+        <div className="nav-heading">Your child</div>
         <NavLink href={base} exact className="nav-link">
           <IconChild />
-          Children
+          Child profile
         </NavLink>
         <NavLink href={`${base}/skills`} className="nav-link">
           <IconSkills />
@@ -53,21 +54,21 @@ export function DashboardNav({ childProfiles }: { childProfiles: { id: string; n
         </>
       ) : null}
       <div className="nav-heading">Family</div>
-      <NavLink href="/dashboard/settings" className="nav-link">
-        <IconSettings />
-        Settings
-      </NavLink>
-      <NavLink href="/dashboard/devices" className="nav-link">
-        <IconDevice />
-        Devices and data
+      <NavLink href="/dashboard/notifications" className="nav-link">
+        <IconBell />
+        Notifications
       </NavLink>
       <NavLink href="/dashboard/summary" className="nav-link">
         <IconCalendar />
         Monthly summary
       </NavLink>
-      <NavLink href="/dashboard/notifications" className="nav-link">
-        <IconBell />
-        Notifications
+      <NavLink href="/dashboard/devices" className="nav-link">
+        <IconDevice />
+        Devices and data
+      </NavLink>
+      <NavLink href="/dashboard/settings" className="nav-link">
+        <IconSettings />
+        Settings
       </NavLink>
     </>
   );
