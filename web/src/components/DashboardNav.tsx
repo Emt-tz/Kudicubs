@@ -20,34 +20,38 @@ export function DashboardNav({ childProfiles }: { childProfiles: { id: string; n
         <IconOverview />
         Overview
       </NavLink>
-      <NavLink href={base} exact className="nav-link">
-        <IconChild />
-        Children
-      </NavLink>
-      <NavLink href={`${base}/skills`} className="nav-link">
-        <IconSkills />
-        Skills
-      </NavLink>
-      <NavLink href={`${base}/activity`} className="nav-link">
-        <IconActivity />
-        Activity
-      </NavLink>
-      <NavLink href={`${base}/badges`} className="nav-link">
-        <IconBadge />
-        Badges
-      </NavLink>
-      <NavLink href={`${base}/savings`} className="nav-link">
-        <IconCalendar />
-        Savings
-      </NavLink>
-      <NavLink href={`${base}/learn`} className="nav-link">
-        <IconChild />
-        Learn at home
-      </NavLink>
-      <NavLink href={`${base}/school`} className="nav-link">
-        <IconSkills />
-        School
-      </NavLink>
+      {childId ? (
+        <>
+        <NavLink href={base} exact className="nav-link">
+          <IconChild />
+          Children
+        </NavLink>
+        <NavLink href={`${base}/skills`} className="nav-link">
+          <IconSkills />
+          Skills
+        </NavLink>
+        <NavLink href={`${base}/activity`} className="nav-link">
+          <IconActivity />
+          Activity
+        </NavLink>
+        <NavLink href={`${base}/badges`} className="nav-link">
+          <IconBadge />
+          Badges
+        </NavLink>
+        <NavLink href={`${base}/savings`} className="nav-link">
+          <IconCalendar />
+          Savings
+        </NavLink>
+        <NavLink href={`${base}/learn`} className="nav-link">
+          <IconChild />
+          Learn at home
+        </NavLink>
+        <NavLink href={`${base}/school`} className="nav-link">
+          <IconSkills />
+          School
+        </NavLink>
+        </>
+      ) : null}
       <div className="nav-heading">Family</div>
       <NavLink href="/dashboard/settings" className="nav-link">
         <IconSettings />
