@@ -16,6 +16,7 @@ const SECTIONS: LegalSection[] = [
           KudiCubs is a learning game about money for children aged 4 to 15. By setting up a family account or using the app you agree to
           these terms. If you do not agree, please do not use KudiCubs.
         </p>
+        <p style={{ marginTop: 12 }}>KudiCubs is run by Anansesem Foundation.</p>
         <p style={{ marginTop: 12 }}>KudiCubs is for learning and play. It is not financial advice and it does not handle real money.</p>
       </>
     ),
