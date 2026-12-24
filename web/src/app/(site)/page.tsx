@@ -5,7 +5,7 @@ import { Kudi } from "./_components/Kudi";
 export const metadata: Metadata = {
   title: "Play. Earn. Roar!",
   description:
-    "KudiCubs is a play-and-learn app that teaches children aged 4 to 15 how money works. Short missions with Kudi the Cub, and pretend coins only.",
+    "KudiCubs is a gamified financial literacy and entrepreneurship learning platform helping children aged 4–15 learn money management, saving, budgeting, investing, and business skills through interactive games and real-world simulations.",
 };
 
 const PLAY = [
