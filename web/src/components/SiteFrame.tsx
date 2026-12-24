@@ -10,6 +10,7 @@ export const SITE_NAV = [
 ] as const;
 
 export const SITE_FOOTER = [
+  { href: "/about", label: "About" },
   { href: "/safety", label: "Safety" },
   { href: "/faq", label: "FAQ" },
   { href: "/privacy", label: "Privacy" },
