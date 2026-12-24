@@ -77,9 +77,14 @@ const SECTIONS: LegalSection[] = [
     title: "Contact",
     body: (
       <p>
-        KudiCubs is powered by Anansesem Foundation, which is responsible for the information described on this page. Questions?{" "}
+        KudiCubs is powered by Anansesem Foundation, which is responsible for the information described on this page. For privacy
+        questions, email{" "}
+        <a href="mailto:admin@anansesem.co" style={{ fontWeight: 800 }}>
+          admin@anansesem.co
+        </a>{" "}
+        or{" "}
         <Link href="/contact" style={{ fontWeight: 800 }}>
-          Contact us
+          contact us
         </Link>
         .
       </p>

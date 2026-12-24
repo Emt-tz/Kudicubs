@@ -93,6 +93,11 @@ const SECTIONS: LegalSection[] = [
     title: "Changes to these terms",
     body: <p>We will tell parents by email before important changes take effect.</p>,
   },
+  {
+    id: "law",
+    title: "Governing law",
+    body: <p>These terms are governed by the laws of Ghana.</p>,
+  },
 ];
 
 // Canvas: wb-13-terms
