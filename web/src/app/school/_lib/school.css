@@ -1,0 +1,24 @@
+/* School portal additions. Everything else comes from globals.css. */
+.meter-row { display: grid; grid-template-columns: minmax(130px, 220px) 1fr 48px; gap: 12px; align-items: center; }
+.meter-label { font-weight: 700; }
+.meter-value { text-align: right; font-weight: 800; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0; }
+.kv dt { color: var(--kc-color-text-secondary); font-weight: 700; }
+.kv dd { margin: 0; }
+.stage-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.stage { display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: start; }
+.stage-n { width: 36px; height: 36px; border-radius: 999px; border: 2px solid var(--kc-color-text-primary); display: flex; align-items: center; justify-content: center; font: 800 16px/1 var(--kc-font-display); background: #fff; }
+.stage[data-state="done"] .stage-n { background: var(--kc-color-brand-soft-gold); }
+.stage[data-state="next"] .stage-n { background: var(--kc-color-action-primary-bg); }
+.print-only { display: none; }
+.heat { text-align: center; font-weight: 800; }
+
+@media print {
+  .app-sidebar, .app-topbar, .no-print, .skip-link { display: none !important; }
+  .print-only { display: block; }
+  .app-shell { background: #fff; display: block; }
+  .app-main { padding: 0; max-width: none; }
+  .card-soft, .stat { box-shadow: none; break-inside: avoid; }
+  .table { min-width: 0; }
+  .table tbody tr:hover { background: none; }
+}
