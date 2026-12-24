@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Kudi } from "../_components/Kudi";
 
 export const metadata: Metadata = {
-  title: "About KudiCubs",
+  title: "About us",
   description:
     "KudiCubs is a gamified financial literacy and entrepreneurship learning platform helping children aged 4–15 learn money management, saving, budgeting, investing, and business skills through interactive games and real-world simulations.",
 };

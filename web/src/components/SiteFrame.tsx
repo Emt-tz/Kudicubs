@@ -4,13 +4,13 @@ import type { ReactNode } from "react";
 import { NavLink } from "./NavLink";
 
 export const SITE_NAV = [
+  { href: "/about", label: "About us" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/age-bands", label: "Age bands" },
   { href: "/schools", label: "For schools" },
 ] as const;
 
 export const SITE_FOOTER = [
-  { href: "/about", label: "About" },
   { href: "/safety", label: "Safety" },
   { href: "/faq", label: "FAQ" },
   { href: "/privacy", label: "Privacy" },
