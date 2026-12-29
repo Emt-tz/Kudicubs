@@ -15,3 +15,16 @@
 **Recommendation:** A, with B as a backup attachment. Both need the review notes line in `notes.txt` filled in (it currently holds a PLACEHOLDER and the `release` lane refuses to run while it does).
 
 **Nothing in this file has been done on the live backend.** No account has been created.
+
+## Option A: chosen by Hakim. What was built and what is left
+
+**Built (in the app, tested locally, not released):** on the returning-parent sign-in screen there is now a small "Use a password instead" link. It shows a password field and signs in with `signInWithPassword`. Only accounts that were given a password can use it; nobody gets one by default, and the sign-up screen never shows it. 145 app tests pass, including new ones for this path.
+
+**Not done (needs Hakim, because it touches the live backend and the release):**
+1. Pick a mailbox you control for the review parent (not a personal one). In the new build, sign up as a normal parent (emailed code, PIN, region, a child) so the account has real demo data and consent. This is the one new account on the live backend.
+2. On the server run `scripts/set-review-password.sh <that email>`. It asks for the password twice, never prints it. Use 12+ characters.
+3. Put the email and password in the App Review sign-in fields (the `release` lane reads `REVIEW_DEMO_USER` and `REVIEW_DEMO_PASSWORD` from `app/fastlane/.env.kudicubs`) and in Play "App access".
+4. Replace the PLACEHOLDER line in `app/fastlane/metadata/review_information/notes.txt` with: "Parent area: on the sign-in screen tap 'Use a password instead' and use the demo account in the sign-in fields above."
+5. Build a `beta` first and check the password sign-in on a real phone before `release`.
+
+The old behaviour is unchanged for everyone else: parents still sign in with the emailed code.

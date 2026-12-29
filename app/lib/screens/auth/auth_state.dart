@@ -133,6 +133,19 @@ class AuthFlow extends Notifier<AuthFlowState> {
     }
   }
 
+  /// Password sign-in for accounts that were given a password (store review, support). Returns null on success.
+  Future<AuthFailure?> signInWithPassword(String password) async {
+    try {
+      await ref.read(authRepositoryProvider).signInWithPassword(state.email, password);
+    } catch (e) {
+      final f = mapAuthError(e);
+      if (f == AuthFailure.offline) ref.read(onlineProvider.notifier).check();
+      return f == AuthFailure.noAccount ? AuthFailure.wrongCode : f;
+    }
+    await ref.read(onboardedProvider.notifier).set(true);
+    return null;
+  }
+
   /// Skip the email: start a guest account on the backend, then finish setup as usual.
   Future<AuthStep> continueAsGuest() async {
     try {

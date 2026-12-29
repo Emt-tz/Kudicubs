@@ -22,6 +22,10 @@ class AuthRepository {
   Future<sb.Session?> verifyCode(String email, String code) async =>
       (await _client.auth.verifyOTP(type: OtpType.email, email: email.trim(), token: code.trim())).session;
 
+  /// Review and support accounts only: a parent who was given a password. Everyone else uses the emailed code.
+  Future<sb.Session?> signInWithPassword(String email, String password) async =>
+      (await _client.auth.signInWithPassword(email: email.trim(), password: password)).session;
+
   Future<void> signOut() => _client.auth.signOut();
 
   sb.Session? get currentSession => _client.auth.currentSession;

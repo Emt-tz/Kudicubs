@@ -29,6 +29,8 @@ class EmailScreen extends ConsumerStatefulWidget {
 
 class _EmailScreenState extends ConsumerState<EmailScreen> {
   final _controller = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _usePassword = false;
   late EmailView _view = widget.forced;
   AuthFailure? _failure;
 
@@ -57,6 +59,7 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
   @override
   void dispose() {
     _controller.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
@@ -86,6 +89,35 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
     setState(() {
       _failure = failure;
       _view = (failure == AuthFailure.noAccount || failure == AuthFailure.tooManyAttempts) ? EmailView.notFound : EmailView.normal;
+    });
+  }
+
+  Future<void> _signInWithPassword() async {
+    if (_view == EmailView.sending) return;
+    final email = _controller.text.trim();
+    if (!isValidEmail(email) || _passwordController.text.isEmpty) {
+      setState(() {
+        _view = EmailView.invalid;
+        _failure = null;
+      });
+      return;
+    }
+    final flow = ref.read(authFlowProvider.notifier);
+    flow.begin(AuthPurpose.signin, email: email);
+    setState(() {
+      _view = EmailView.sending;
+      _failure = null;
+    });
+    final failure = await flow.signInWithPassword(_passwordController.text);
+    if (!mounted) return;
+    if (failure == null) {
+      setState(() => _view = EmailView.normal);
+      context.go('/home');
+      return;
+    }
+    setState(() {
+      _failure = failure;
+      _view = failure == AuthFailure.tooManyAttempts ? EmailView.notFound : EmailView.normal;
     });
   }
 
@@ -126,7 +158,8 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
       EmailMode.recovery => ('PIN recovery', 'Forgot your PIN?', 'No problem. We will email a one-time code to the address you used at sign-up. Then you can choose a new PIN.'),
     };
 
-    final primaryLabel = notFound ? 'Try again' : (sending ? 'Sending...' : 'Send my code');
+    final passwordMode = _usePassword && mode == EmailMode.signin;
+    final primaryLabel = notFound ? 'Try again' : (sending ? (passwordMode ? 'Signing in...' : 'Sending...') : (passwordMode ? 'Sign in' : 'Send my code'));
     final VoidCallback? primaryAction = sending
         ? null
         : notFound
@@ -134,7 +167,7 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
                   _view = EmailView.normal;
                   _failure = null;
                 })
-            : _send;
+            : (passwordMode ? _signInWithPassword : _send);
 
     final link = switch (mode) {
       EmailMode.signup => invalid ? null : AuthLink('Privacy policy', () => showPrivacySheet(context)),
@@ -147,7 +180,7 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
       child: AuthPage(
         step: step,
         title: title,
-        intro: intro,
+        intro: passwordMode ? 'Sign in with the email and password you were given. Most parents use the emailed code instead.' : intro,
         banner: banner,
         bottom: AuthActions(primary: PrimaryButton(label: primaryLabel, onPressed: primaryAction, height: 64), link: sending ? null : link),
         children: [
@@ -177,6 +210,38 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
             const AuthNotice(
               message: 'Please check the email address. It looks like part is missing after the @.',
               icon: Icons.error_outline_rounded,
+            ),
+          if (passwordMode) ...[
+            const SizedBox(height: Kc.s3),
+            Text('Password', style: KcText.label.copyWith(color: Kc.cream)),
+            const SizedBox(height: 6),
+            TextFieldKc(
+              controller: _passwordController,
+              hint: 'Password',
+              obscure: true,
+              textInputAction: TextInputAction.done,
+              onChanged: (_) {
+                if (invalid || notFound) setState(() => _view = EmailView.normal);
+              },
+              onSubmitted: (_) => _signInWithPassword(),
+            ),
+            if (_failure == AuthFailure.wrongCode) ...[
+              const SizedBox(height: Kc.s3),
+              const AuthNotice(message: 'That email or password is not right. Please try again.', icon: Icons.error_outline_rounded),
+            ],
+          ],
+          if (mode == EmailMode.signin && !sending)
+            Center(
+              child: TextButton(
+                key: const Key('toggle-password'),
+                onPressed: () => setState(() {
+                  _usePassword = !_usePassword;
+                  _view = EmailView.normal;
+                  _failure = null;
+                }),
+                child: Text(_usePassword ? 'Send me an emailed code instead' : 'Use a password instead',
+                    style: KcText.label.copyWith(color: Kc.softGold, fontWeight: FontWeight.w800)),
+              ),
             ),
           if (mode == EmailMode.signup && !invalid && !notFound) Text('Example: name@example.com', style: AuthText.small),
           if (mode == EmailMode.recovery) Text('We only send the code to the email on your family account.', style: AuthText.small),

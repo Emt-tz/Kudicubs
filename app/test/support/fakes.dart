@@ -22,6 +22,8 @@ class FakeAuth implements AuthRepository {
   @override
   Future<sb.Session?> verifyCode(String email, String code) async => null;
   @override
+  Future<sb.Session?> signInWithPassword(String email, String password) async => null;
+  @override
   Future<void> signOut() async {}
   @override
   sb.Session? get currentSession => null;

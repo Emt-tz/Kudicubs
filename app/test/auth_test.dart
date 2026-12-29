@@ -22,6 +22,15 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'support/fakes.dart';
 
 class ScriptedAuth extends FakeAuth {
+  Object? passwordError;
+  final List<String> passwordTries = [];
+  @override
+  Future<sb.Session?> signInWithPassword(String email, String password) async {
+    passwordTries.add(email);
+    if (passwordError != null) throw passwordError!;
+    return null;
+  }
+
   final List<Object> verifyErrors = [];
   final List<String> verified = [];
   @override
@@ -151,6 +160,21 @@ void main() {
       expect(formatCooldown(-3), '0:00');
       expect(formatClock(DateTime(2026, 1, 1, 16, 12)), '4:12 pm');
       expect(formatClock(DateTime(2026, 1, 1, 0, 5)), '12:05 am');
+    });
+  });
+
+  group('password sign-in (review and support accounts)', () {
+    test('success marks the device as set up and returns no failure', () async {
+      final h = await Harness.create();
+      h.flow.begin(AuthPurpose.signin, email: 'review@example.com');
+      expect(await h.flow.signInWithPassword('secret-pass'), isNull);
+      expect(h.auth.passwordTries, ['review@example.com']);
+    });
+    test('wrong password maps to the "not right" message, never a code error', () async {
+      final h = await Harness.create();
+      h.auth.passwordError = const sb.AuthException('Invalid login credentials', statusCode: '400', code: 'invalid_credentials');
+      h.flow.begin(AuthPurpose.signin, email: 'review@example.com');
+      expect(await h.flow.signInWithPassword('nope'), AuthFailure.wrongCode);
     });
   });
 
@@ -437,6 +461,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.state.pin, '2580');
       expect(router.state.uri.path, '/region');
+    });
+
+    testWidgets('sign-in: "Use a password instead" shows a password field and signs in', (tester) async {
+      final h = await Harness.create();
+      addTearDown(h.container.dispose);
+      await pump(tester, h, const EmailScreen(mode: EmailMode.signin));
+      expect(find.text('Send my code'), findsOneWidget);
+      await tester.tap(find.text('Use a password instead'));
+      await tester.pump();
+      expect(find.text('Sign in'), findsOneWidget);
+      expect(find.text('Password'), findsWidgets);
+      await tester.enterText(find.byType(TextField).first, 'review@example.com');
+      await tester.enterText(find.byType(TextField).last, 'secret-pass');
+      await tester.tap(find.text('Sign in'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(h.auth.passwordTries, ['review@example.com']);
+      expect(h.sent, isEmpty);
+    });
+
+    testWidgets('sign-up never offers the password path', (tester) async {
+      final h = await Harness.create();
+      addTearDown(h.container.dispose);
+      await pump(tester, h, const EmailScreen(mode: EmailMode.signup));
+      expect(find.text('Use a password instead'), findsNothing);
     });
 
     testWidgets('email: invalid address shows the error and sends nothing', (
