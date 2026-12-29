@@ -85,8 +85,20 @@ platform :ios do
 
   desc "Submit to App Store review"
   lane :release do
+    # App Store Connect has no review contact detail until one is sent; without it deliver fails with "No data".
+    phone = ENV["REVIEW_CONTACT_PHONE"].to_s.strip
+    UI.user_error!("Set REVIEW_CONTACT_PHONE in fastlane/.env.kudicubs (App Review contact phone)") if phone.empty?
+    notes = File.read(File.expand_path("metadata/review_information/notes.txt", __dir__))
+    UI.user_error!("Fill the reviewer access placeholder in metadata/review_information/notes.txt first") if notes.include?("PLACEHOLDER")
+    review = {
+      first_name: ENV["REVIEW_CONTACT_FIRST"] || "Emmanuel", last_name: ENV["REVIEW_CONTACT_LAST"] || "Mtera",
+      email_address: ENV["TESTFLIGHT_FEEDBACK_EMAIL"], phone_number: phone, notes: notes
+    }
+    review[:demo_user] = ENV["REVIEW_DEMO_USER"] if ENV["REVIEW_DEMO_USER"].to_s != ""
+    review[:demo_password] = ENV["REVIEW_DEMO_PASSWORD"] if ENV["REVIEW_DEMO_PASSWORD"].to_s != ""
     beta
-    deliver(api_key: asc_key, submit_for_review: true, force: true, precheck_include_in_app_purchases: false)
+    deliver(api_key: asc_key, submit_for_review: true, force: true, precheck_include_in_app_purchases: false,
+            app_review_information: review)
   end
 end
 

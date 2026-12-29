@@ -1,0 +1,17 @@
+KudiCubs is a money-skills learning app for children aged 4 to 15, published by Anansesem Foundation.
+
+HOW TO REVIEW
+1. Open the app and tap "Let's Go". Walk through the three intro screens, choose an age band, then pick a friend and a name. No real names or personal details are collected from the child.
+2. Children play the missions without an account. The parent area is behind a parental gate (press and hold for 3 seconds, then a maths question) and then a parent sign-in.
+3. Parents sign in with their email address and a one-time code sent to that email. There are no passwords for parents in the standard flow.
+
+REVIEWER ACCESS TO THE PARENT AREA
+[PLACEHOLDER: Hakim chooses one option before submission, see specs/006-build-kudicubs-platform/review-access-options.md. Do not submit with this line in place.]
+
+CHILD SAFETY
+- Children never sign in with email and never type free text names. Nicknames come from a short list.
+- No ads, no third-party advertising or tracking SDKs, no in-app purchases, no real money. All coins and badges are pretend.
+- The parent area is protected by a parental gate, a parent sign-in and a parent PIN.
+- Privacy policy: https://kudicubs.com/privacy   Terms: https://kudicubs.com/terms   Contact: admin@anansesem.co
+
+Backend: https://app.kudicubs.com

@@ -8,20 +8,6 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<!-- Test server only, plain http. Remove when the backend is on https. -->
-		<key>NSExceptionDomains</key>
-		<dict>
-			<key>35.175.237.89</key>
-			<dict>
-				<key>NSExceptionAllowsInsecureHTTPLoads</key>
-				<true/>
-				<key>NSIncludesSubdomains</key>
-				<false/>
-			</dict>
-		</dict>
-	</dict>
 	<key>CFBundleDisplayName</key>
 	<string>Kudicubs</string>
 	<key>CFBundleExecutable</key>

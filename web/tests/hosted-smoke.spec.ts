@@ -34,6 +34,9 @@ test.describe("sign-in guards", () => {
   });
 
   test("parent signs in with the emailed code", async ({ page }) => {
+    // The live site sends real email through SES, so there is no test inbox to read. Set MAILPIT_URL only when
+    // pointing these tests at a copy that still has one (for example a local `supabase start`).
+    test.skip(!process.env.MAILPIT_URL, "No test inbox on the live site: set MAILPIT_URL to run the emailed-code sign-in");
     const since = Date.now() - 500;
     await page.goto("/dashboard/signin");
     await page.getByLabel(/email/i).fill(PARENT_EMAIL);
