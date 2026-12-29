@@ -22,3 +22,43 @@ supabase/.temp/
 .env.*
 env/*.json
 !env/*.example.json
+
+# Design tools (002)
+tools/design/node_modules/
+scripts/node_modules/
+tools/design/test-results/
+tools/design/playwright-report/
+prototype-*.zip
+
+# Round 1 (003)
+tools/design/.tmp/
+prototype/assets/audio/**/*.wav
+
+# Round 2 (004)
+__pycache__/
+prototype/assets/audio-scratch/**/*.part
+
+# 005 build output (assembled by tools/design/build-site.mjs)
+dist/
+dist-*/
+tools/design/playwright-report/
+tools/design/test-results/
+
+# Exports
+export/
+kudicubs-design-set-*.zip
+
+# fastlane (secrets stay out of the repo)
+app/fastlane/.env.*
+!app/fastlane/.env.default
+app/fastlane/report.xml
+app/fastlane/README.md
+app/fastlane/test_output
+app/android/key.properties
+*.p8
+*.p12
+*.mobileprovision
+*.keystore
+*.jks
+app/vendor/bundle/
+app/.bundle/
